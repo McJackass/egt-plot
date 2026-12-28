@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Family tree of energy group structures</title>
+    <script src="theme.js"></script>
+    <link rel="stylesheet" href="page.css" />
+    <style>
+      #plot {
+        overflow-x: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <nav>
+      <a href="https://nuketools.eu/">NukeTools</a><a href="index.html">EGT-Plot</a><span aria-current="page">Family tree</span
+      ><a href="theory.html">Theory</a><a href="sources.html">Sources</a
+      ><button id="theme" type="button">Dark mode</button>
+    </nav>
+    <h1>Family tree of energy group structures</h1>
+    <p class="intro">
+      This family tree is a significant extension based on the work of Di Filippo et al.
+      <a href="sources.html#ref-marco" title="Figure 3">[Di Filippo 2018]</a>: their Figure 3 shows 33 structures, this
+      tree has <span id="count">82</span>. It shows which structures are condensations of which, found from the edges of
+      the structures on the <a href="index.html">EGT-Plot page</a>.
+    </p>
+    <div class="buttons">
+      <label><input type="checkbox" id="extra" /> Show all parents, not only the closest</label>
+    </div>
+    <p class="hint">
+      Each tree grows upwards from its finest structure, as in Figure 3 of Di Filippo et al.: a line joins a structure
+      to the finer structure below it that it can be summed from. Structures without parent or child are in the last
+      row. The symbol before each name gives the family; the style of the short line into each box gives the kind of
+      match. Hover on a box or on the line just below it for details.
+    </p>
+    <div id="plot"></div>
+    <p class="hint">
+      Note: a solid line also joins two structures whose only difference is an upper limit of 10 MeV in one and 20 MeV
+      in the other. This is the case for many CASMO4 links, because the Serpent wiki ends its CASMO structures at 10 MeV
+      and OpenMC at 20 MeV. The hover on the line says when this applies. Other differences in the upper limit are drawn
+      dashed.
+    </p>
+
+    <p class="hint">
+      Many boxes and links are the same as in Figure 3 of Di Filippo et al.
+      <a href="sources.html#ref-marco" title="Figure 3">[Di Filippo 2018]</a>: the CASMO tree and the ECCO-1968 branch
+      follow its arrangement and its red boxes, and the links from ORNL-421 to SCALE-238 and SCALE-44 are in it too.
+      This is a new drawing, extended with more structures, and the links are checked against the edges where these are
+      available.
+    </p>
+
+    <section class="text">
+      <h2>How the tree is found</h2>
+      <p>
+        Structure A is a <strong>condensation</strong> of structure B when every edge of A is also an edge of B. Results
+        tallied in B can then be summed exactly into the groups of A. For each structure the page looks for the finer
+        structures it is a condensation of:
+      </p>
+      <ul>
+        <li>
+          Two edges are the same if they differ by less than 0.01 %. Exception: NJOY gives the edges of LANL-618 and
+          LANL-30 to 3 figures (9120 eV where LANL-70 has 9118.82 eV), so for pairs with one of these two the limit is
+          0.5 %, the largest 3-figure rounding. Links that need it are drawn dotted too, and the hover says so. A wider
+          limit for all structures does not work: it would merge XMAS-172 with XMAS-LWPC-172, which really differ at
+          1.12535 and 1.123 eV.
+        </li>
+        <li>Lowest edges at or below 1e-4 eV (0 eV, 1e-5 eV) count as the same lower limit.</li>
+        <li>
+          Highest edges within a factor of 2 of each other (for example 10 and 20 MeV) count as the same upper limit.
+          Such lines are dashed, because the top group of the coarse structure then covers a different range.
+        </li>
+        <li>
+          A few missing inner edges are allowed: at most 4, and at most 5 % of the edges of A. Such lines are dotted and
+          the hover lists the missing edges.
+        </li>
+        <li>
+          Only the best match is kept: exact before dashed before exact within rounding before dotted, then fewer
+          missing edges.
+        </li>
+        <li>
+          Only the closest parents are kept. If A is a condensation of C, and C of B, the line from B to A is left out.
+        </li>
+      </ul>
+      <p>
+        <strong>Grey boxes</strong> are structures that are mentioned in the literature but are not publicly available:
+        CASMO5-586, CASMO5-95, CASMO5-50 and CASMO5-31.
+      </p>
+      <p>
+        Some links are set by hand to follow Figure 3: the CASMO4 tree from CASMO4-70 down to CASMO4-2, with CASMO4-8
+        and CASMO4-7 each fed by several branches, and the ECCO-1968 branch: CSEWG-240 and VIT-J-175 under ECCO-1968,
+        joining again into RRD-50, VIT-E-174 and EURLIB-100, which lead to NJOY-ANL-27. The LANL branch is not in the
+        figure: LANL-30, LANL-80 and LANL-70 under LANL-618, the library structure that "collapses to the coarser LANL
+        sets", LANL-187 as a second parent of LANL-70, placed beside LANL-618, and ECCO-1968 as a third, as in the
+        figure: the LANL tree is drawn just above the ECCO tree and the line leaves ECCO-1968 upwards like its other
+        children, runs left along its bar and up a lane on the left, with the red box of the figure on the way. A match
+        that needs the 0.5 % rounding limit ranks below an exact one and below "exact except the upper limit", so
+        ECCO-1968 stays the computed best parent of LANL-70. LANL-187 itself is not a condensation of LANL-618 (38 of
+        its edges differ by more than 0.5 %), and LANL-66, the FISPACT version, has its own thermal edges (0.0005 to
+        0.015 eV) and a 25 MeV upper limit. These links are still checked against the edges with the rules above, so a
+        link of the figure that fails them is not drawn: VIT-E-174 is not a condensation of CSEWG-240 (9 of its edges
+        are missing there). Arrows point from the finer structure to the coarser one it can be summed into.
+      </p>
+      <p>
+        <strong>Red boxes</strong> ("Added edges at") list the edges that the coarser structure adds: edges it has and
+        the finer one does not. Without them it would be an exact condensation; Di Filippo et al. call such links
+        condensations "but from a few groups". The values come from the edges in this collection, except for the
+        CASMO5-586 box, which is copied from the figure. One box is not in the figure: VIT-E-174 to EURLIB-100, drawn as
+        exact there, where EURLIB-100 adds an edge at 0.625 eV that neither VIT-E-174 nor VIT-J-175 has; it sits to the
+        right of EURLIB-100. The LANL branch adds two more: LANL-80 adds 26.058 keV to LANL-618 (box under the LANL
+        tree), and LANL-70 adds 12.84 and 16.487 MeV to LANL-187 (box on the line from LANL-187 to LANL-70). Two
+        differences from the paper: its text refers to the CASMO box as "Fig. 7", but these boxes appear only in Figure
+        3; and its CSEWG box gives 8.337E-6 MeV, where the edge here is 0.8337 eV (8.337E-7 MeV), and ECCO-1968 has no
+        edge at 8.337 eV either.
+      </p>
+      <p>
+        Most structures have more than one closest parent. CASMO4-2, for example, only needs an edge at 0.625 eV and
+        fits in many structures. The tree uses the parent with the fewest groups, the others appear with "Show all
+        parents". Structures listed at the bottom have no parent and no child in this collection.
+      </p>
+      <p>
+        The result depends on the edge values in this collection. Some structures exist in versions that differ in a few
+        edges (see the notes on the <a href="sources.html">sources page</a>), and the tree shows the version used here.
+        The Serpent 2 built-in structures SERPENT-2 and SERPENT-168 are left out of the tree; they are still on the
+        EGT-Plot page.
+      </p>
+
+      <h2>All links of the tree</h2>
+      <p>
+        The <span id="linkcount"></span> links drawn in the tree, each checked against the edges with the rules above.
+        "Missing" edges are edges of the coarser structure that the finer one does not have. The edges of the grey boxes
+        (CASMO5) are not available, so the observations on their links are those of Di Filippo et al.
+        <a href="sources.html#ref-marco" title="Figure 3">[Di Filippo 2018]</a>.
+      </p>
+      <div class="scroll">
+        <table id="linktab">
+          <thead>
+            <tr>
+              <th>Finer structure (parent)</th>
+              <th>Coarser structure (child)</th>
+              <th>Observations</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p>
+        XMAS-172 is also known as ECCO-172: the ECCO code has "a 172 energy group library called XMAS scheme"
+        <a href="sources.html#ref-klauser" title="p. 16">[Klauser 2010]</a>. The 172-group table of the IAEA WIMS-D
+        library <a href="sources.html#ref-wimsd">[IAEA WIMS-D]</a> matches XMAS-172 on all 173 edges (largest difference
+        1e-5, from rounding), but not XMAS-LWPC-172 (1.123 and 1.44 eV instead of 1.12535 and 1.44498 eV).
+      </p>
+    </section>
+
+    <footer>
+      © 2026 Alexandru Stafie. Code: <a href="LICENSE.txt">MIT</a>. Text and figures:
+      <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Data and other third-party material
+      excluded, see <a href="NOTICE.txt">Licence</a>.
+    </footer>
+
+    <script src="vendor/plotly-basic.min.js"></script>
+    <script src="data/groups.js"></script>
+    <script src="kinship.js"></script>
+    <script src="page.js"></script>
+    <script>
+      const PAL = ['#0072B2', '#E69F00', '#000000', '#CC79A7', '#56B4E9', '#D55E00']; // Okabe-Ito, no green, no yellow (unreadable as text on white)
+      const SYM = ['circle', 'square', 'diamond', 'cross', 'x', 'triangle-up', 'triangle-down', 'star', 'hexagon'];
+      const GLYPH = ['●', '■', '◆', '✚', '✖', '▲', '▼', '★', '⬢']; // same shapes as SYM, drawn in the boxes
+      const COL_PX = px(122),
+        ROW_PX = px(58); // size of one column and one row of the tree [px]
+      const BAR = 0.3; // height of the bar joining the children of a parent, in rows above the parent
+      const LANE = -0.8; // x of the lane on the left that carries links between trees (l.cross): ECCO-1968 to LANL-70
+      $('theme').addEventListener('click', () => draw()); // after the switch in page.js
+      $('extra').checked = false; // browsers may restore an old choice
+      $('extra').onchange = () => draw();
+
+      const eV = (v) => (v >= 1e6 ? fmt(v / 1e6) + ' MeV' : v >= 1e3 ? fmt(v / 1e3) + ' keV' : fmt(v) + ' eV');
+      const { nodes, links } = kinship(kinGroups(GROUPS));
+      kinGhosts(nodes, links);
+      kinTree(nodes, links);
+      kinLayout(nodes, links);
+      function describe(m) {
+        const t = [];
+        if (m.inner.length)
+          t.push(
+            `${m.inner.length} edge${m.inner.length > 1 ? 's' : ''} missing: ${m.inner.slice(0, 10).map(eV).join(', ')}${m.inner.length > 10 ? ' ...' : ''}`,
+          );
+        if (m.rounded) t.push('edges matched within 0.5 % (3-figure edges in NJOY)');
+        if (m.top)
+          t.push(
+            `upper limit ${eV(m.top[0])} instead of ${eV(m.top[1])}${limit1020(m) ? ' (treated as the same limit)' : ''}`,
+          );
+        return t.length > (m.rounded ? 1 : 0) ? t.join('; ') : ['all edges shared', ...t].join('; ');
+      }
+      // upper limits of 10 and 20 MeV count as the same limit (solid line): the Serpent wiki ends its CASMO structures at 10 MeV, OpenMC at 20 MeV
+      const limit1020 = (m) => m.top && Math.min(...m.top) === 1e7 && Math.max(...m.top) === 2e7;
+      const kindOf = (l) => (l.inner.length || l.rounded ? 'dot' : l.top && !limit1020(l) ? 'dash' : 'solid');
+      const KIND = {
+        solid: 'Exact condensation',
+        dash: 'Exact except the upper limit',
+        dot: 'Except a few inner edges',
+      };
+
+      function draw() {
+        const th = isDark()
+          ? { fg: '#e6e6e6', bg: '#121212', line: '#aaa', faint: '#666', ghost: '#3a3a3a' }
+          : { fg: '#1a1a1a', bg: '#fff', line: '#555', faint: '#aaa', ghost: '#d9d9d9' };
+        const merge = (l) => l.forced === 'merge',
+          tree = (l) => l.main || merge(l);
+        const show = links.filter((l) => tree(l) || $('extra').checked),
+          data = [];
+        // merges (KIN_TREE): up from the second parent to the bar under the child, then across
+        const bar = (l) => l.child.y + 1 - BAR;
+        ['extra', ...Object.keys(KIND)].forEach((k) => {
+          const ls = show.filter((l) => (k === 'extra' ? !tree(l) : tree(l) && kindOf(l) === k)),
+            x = [],
+            y = [];
+          ls.forEach((l) => {
+            // tree links: the leg into the child box in the style of the match, the rest in the skeleton below
+            if (l.main) {
+              x.push(l.child.x, l.child.x, null);
+              y.push(l.parent.y - BAR, l.child.y, null);
+            } else if (l.cross) {
+              const d = l.parent.y - BAR,
+                u = l.child.y + 0.1; // up to the parent's bar, left along it to the lane, up, across to the child's box (above the red box of its merge line)
+              x.push(l.parent.x, l.parent.x, LANE, LANE, l.child.x, null);
+              y.push(l.parent.y, d, d, u, u, null);
+            } else if (merge(l)) {
+              x.push(l.parent.x, l.parent.x, l.child.x, null);
+              y.push(l.parent.y, bar(l), bar(l), null);
+            } else {
+              x.push(l.parent.x, l.child.x, null);
+              y.push(l.parent.y, l.child.y, null);
+            }
+          });
+          if (k === 'extra' && !ls.length) return;
+          data.push({
+            type: 'scatter',
+            mode: 'lines',
+            x,
+            y,
+            hoverinfo: 'skip',
+            name: k === 'extra' ? 'Other closest parents' : KIND[k],
+            line:
+              k === 'extra'
+                ? { color: th.faint, width: 0.8, dash: 'dot' }
+                : { color: th.line, width: 1.4, dash: k === 'dash' ? '10px,4px' : k },
+          });
+        });
+        // skeleton, shared by all children of a parent: up from the parent, across over its children
+        const sk = { x: [], y: [] };
+        show
+          .filter((l) => l.main)
+          .forEach((l) => {
+            const m = l.parent.y - BAR;
+            sk.x.push(l.parent.x, l.parent.x, l.child.x, null);
+            sk.y.push(l.parent.y, m, m, null);
+          });
+        data.push({
+          type: 'scatter',
+          mode: 'lines',
+          ...sk,
+          hoverinfo: 'skip',
+          showlegend: false,
+          line: { color: th.line, width: 1.4 },
+        });
+        // hover on the line just below each child (middle of the line for the other parents)
+        data.push({
+          type: 'scatter',
+          mode: 'markers',
+          showlegend: false,
+          x: show.map((l) =>
+            l.cross ? LANE : l.main || merge(l) ? (merge(l) ? l.parent.x : l.child.x) : (l.parent.x + l.child.x) / 2,
+          ),
+          y: show.map((l) =>
+            l.main
+              ? l.child.y + (1 - BAR) / 2
+              : l.cross
+                ? l.gapY + 0.6
+                : !merge(l)
+                  ? (l.parent.y + l.child.y) / 2
+                  : (l.parent.y + bar(l)) / 2,
+          ),
+          marker: { size: px(12), opacity: 0, color: th.line },
+          customdata: show.map(
+            (l) =>
+              `<b>${l.child.name}</b> from <b>${l.parent.name}</b><br>${describe(l)}${l.fromFigure ? '<br>Link from Di Filippo et al., Fig. 3, not computed here' : ''}`,
+          ),
+          hovertemplate: '%{customdata}<extra></extra>',
+        });
+        const fams = Object.keys(FAMILIES),
+          colour = (i) => (isDark() && PAL[i % PAL.length] === '#000000' ? '#FFFFFF' : PAL[i % PAL.length]);
+        fams.forEach((f, i) => {
+          if (nodes.some((o) => o.members[0].family === f))
+            // legend only, the boxes are annotations
+            data.push({
+              type: 'scatter',
+              mode: 'markers',
+              name: FAMILIES[f],
+              x: [null],
+              y: [null],
+              marker: { color: colour(i), symbol: SYM[i % SYM.length], size: px(9) },
+            });
+        });
+        if (nodes.some((o) => o.ghost))
+          data.push({
+            type: 'scatter',
+            mode: 'markers',
+            name: 'Grey box: no data available',
+            x: [null],
+            y: [null],
+            marker: { color: th.ghost, symbol: 'square', size: px(11), line: { color: th.fg, width: 1 } },
+          });
+        const rel = (o) => {
+          const up = links.filter((l) => l.child === o).map((l) => l.parent.name),
+            down = links.filter((l) => l.parent === o).map((l) => l.child.name);
+          return (
+            (up.length ? `<br>Micro-Group: ${up.join(', ')}` : '') +
+            (down.length ? `<br>Macro-Group: ${down.join(', ')}` : '') +
+            (o.alone ? '<br>No parent or child in this collection' : '')
+          );
+        };
+        const boxes = nodes.map((o) => {
+          const i = fams.indexOf(o.members[0].family);
+          return {
+            x: o.x,
+            y: o.y,
+            xref: 'x',
+            yref: 'y',
+            showarrow: false,
+            font: { size: px(12), color: th.fg },
+            bgcolor: o.ghost ? th.ghost : th.bg,
+            bordercolor: th.fg,
+            borderwidth: 1,
+            borderpad: px(3),
+            text: `<span style="color:${colour(i)};font-size:${px(15)}px">${GLYPH[i % GLYPH.length]}</span> ${o.name.replace(' (', '<br>(')}`, // long names on two lines
+            hovertext: `<b>${o.name}</b>, ${o.n} groups<br>${FAMILIES[o.members[0].family]}${o.ghost ? '<br>Grey box: ' + o.ghost : ''}${rel(o)}`,
+          };
+        });
+        // arrows: a short head at the end of each tree line, pointing into the coarser structure (drawn under the boxes)
+        // the tip sits just under the box edge, from the number of text lines (a two-line box is taller); a line between trees ends at the side of the box
+        const head = (x, y, ax, ay) => ({
+          x,
+          y,
+          ax,
+          ay,
+          xref: 'x',
+          yref: 'y',
+          axref: 'x',
+          ayref: 'y',
+          text: '',
+          showarrow: true,
+          arrowhead: 2,
+          arrowsize: 1.2,
+          arrowwidth: 1.4,
+          arrowcolor: th.line,
+        });
+        const tip = (o) => (o.name.includes(' (') ? px(21) : px(14.25)) / ROW_PX,
+          half = (o) => px(o.name.length * 6.7 + 26) / 2 / COL_PX;
+        const heads = show
+          .filter((l) => l.main)
+          .map((l) => head(l.child.x, l.child.y + tip(l.child), l.child.x, l.child.y + tip(l.child) + px(6) / ROW_PX));
+        show
+          .filter((l) => l.cross)
+          .forEach((l) => {
+            const x = l.child.x - half(l.child) - 0.02;
+            heads.push(head(x, l.child.y + 0.1, x - 0.2, l.child.y + 0.1));
+          });
+        // red boxes: the edges the coarser structure adds to the finer one. Boxes of the figure hang below the band, half a
+        // column right of the child; boxes found only here ('extra') sit right of the child. A dotted line joins each box to the line into the child.
+        const RED = '#D55E00',
+          MeV = (v) => {
+            const x = v / 1e6;
+            return x >= 1
+              ? String(Number(x.toPrecision(4)))
+              : x
+                  .toExponential(3)
+                  .replace(/\.?0+e/, 'e')
+                  .replace('e', 'E');
+          };
+        const extra = (l) => l.note === 'extra',
+          onroute = (l) => l.note === 'onroute',
+          mid = (l) => l.child.y + (1 - BAR) / 2;
+        // a box of a link between trees sits on the lane, in the empty row between the two trees
+        const noted = show.filter((l) => l.note),
+          nx = (l) =>
+            l.cross ? LANE : onroute(l) ? (l.parent.x + l.child.x) / 2 : extra(l) ? l.child.x + 0.75 : l.child.x + 0.5,
+          ny = (l) => (l.cross ? l.gapY : onroute(l) ? bar(l) : extra(l) ? l.child.y : l.parent.y + 0.6);
+        const nl = { x: [], y: [] };
+        noted
+          .filter((l) => !l.cross && !onroute(l))
+          .forEach((l) => {
+            nl.x.push(nx(l), l.child.x, null);
+            nl.y.push(ny(l), mid(l), null);
+          });
+        if (nl.x.length)
+          data.push({
+            type: 'scatter',
+            mode: 'lines',
+            ...nl,
+            hoverinfo: 'skip',
+            showlegend: false,
+            line: { color: RED, width: 1, dash: 'dot' },
+          });
+        const noteBoxes = noted.map((l) => {
+          const e = [...l.inner, ...(l.top ? [l.top[0]] : [])].sort((a, b) => b - a);
+          return {
+            x: nx(l),
+            y: ny(l),
+            xanchor: extra(l) || l.cross ? 'left' : 'center',
+            yanchor: extra(l) || l.cross || onroute(l) ? 'middle' : 'top',
+            xref: 'x',
+            yref: 'y',
+            showarrow: false,
+            align: 'left',
+            text: [
+              e.length > 1 ? 'Added edges at:' : 'Added edge at:',
+              ...(onroute(l) ? [e.map(MeV).join(' / ') + ' MeV'] : e.map((v) => MeV(v) + ' MeV')),
+            ].join('<br>'), // on the line: two lines, to keep clear of the line into the child
+            font: { size: px(12), color: RED },
+            bgcolor: th.bg,
+            bordercolor: RED,
+            borderwidth: 1,
+            borderpad: px(3),
+          };
+        });
+        const cols = Math.max(...nodes.map((o) => o.x), ...noteBoxes.map((a) => a.x + 0.5)) + 1,
+          rows = Math.max(...nodes.map((o) => o.y), ...noteBoxes.map((a) => a.y + 2)) + 1;
+        const ya = Math.min(...nodes.filter((o) => o.alone).map((o) => o.y));
+        if (isFinite(ya))
+          boxes.push({
+            x: -0.55,
+            y: ya - 0.55,
+            xref: 'x',
+            yref: 'y',
+            xanchor: 'left',
+            showarrow: false,
+            font: { size: px(13), color: th.fg },
+            text: 'No parent or child in this collection:',
+          });
+        Plotly.react(
+          $('plot'),
+          data,
+          {
+            width: COL_PX * (cols + 0.4) + px(40),
+            height: ROW_PX * rows + px(130),
+            margin: { l: px(20), r: px(20), t: px(10), b: px(120) },
+            hovermode: 'closest',
+            hoverdistance: 20,
+            dragmode: 'zoom',
+            font: { family: 'system-ui, Helvetica, Arial, sans-serif', size: px(12), color: th.fg },
+            paper_bgcolor: th.bg,
+            plot_bgcolor: th.bg,
+            hoverlabel: { bgcolor: th.bg, bordercolor: th.fg, font: { size: px(13), color: th.fg }, align: 'left' },
+            annotations: [...heads, ...boxes, ...noteBoxes],
+            legend: {
+              orientation: 'h',
+              x: 0,
+              y: 0,
+              yanchor: 'top',
+              font: { size: px(13) },
+              itemclick: false,
+              itemdoubleclick: false,
+            }, // key only: clicks would hide lines but not their boxes or arrows
+            xaxis: { visible: false, range: [show.some((l) => l.cross) ? LANE - 0.2 : -0.6, cols - 0.4] },
+            yaxis: { visible: false, range: [rows - 0.5, -0.5] }, // reversed: row 0 on top
+          },
+          { displaylogo: false, displayModeBar: true, modeBarButtonsToRemove: ['select2d', 'lasso2d', 'autoScale2d'] },
+        ); // drag a box to zoom, double-click to reset; no scroll zoom, it would trap the page scroll
+      }
+      draw();
+
+      $('count').textContent = nodes.length;
+      // table of the links drawn by default, by family of the finer structure, finest first; the links of the
+      // grey boxes are copied from Di Filippo et al., Fig. 3, and say so
+      const famOf = (o) => Object.keys(FAMILIES).indexOf(o.members[0].family);
+      const listed = links
+        .filter((l) => l.main || l.forced === 'merge')
+        .sort(
+          (a, b) =>
+            famOf(a.parent) - famOf(b.parent) ||
+            b.parent.n - a.parent.n ||
+            a.parent.name.localeCompare(b.parent.name) ||
+            b.child.n - a.child.n,
+        );
+      $('linkcount').textContent = listed.length;
+      $('linktab').tBodies[0].append(
+        ...listed.map((l) => {
+          const tr = document.createElement('tr');
+          [l.parent.name, l.child.name, l.fromFigure && !l.inner.length ? 'exact' : describe(l)].forEach((t) => {
+            const td = document.createElement('td');
+            td.textContent = t;
+            tr.append(td);
+          });
+          if (l.fromFigure) {
+            const a = document.createElement('a');
+            a.href = 'sources.html#ref-marco';
+            a.title = 'Figure 3';
+            a.textContent = '[Di Filippo 2018]';
+            tr.lastChild.append(' ', a);
+          }
+          return tr;
+        }),
+      );
+    </script>
+  </body>
+</html>

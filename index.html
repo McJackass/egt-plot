@@ -1,0 +1,791 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Energy Group Structures (EGT)</title>
+    <script src="theme.js"></script>
+    <link rel="stylesheet" href="page.css" />
+  </head>
+  <body>
+    <nav>
+      <a href="https://nuketools.eu/">NukeTools</a><span aria-current="page">EGT-Plot</span
+      ><a href="kinship.html">Family tree</a><a href="theory.html">Theory</a><a href="sources.html">Sources</a
+      ><button id="theme" type="button">Dark mode</button>
+    </nav>
+    <h1>Energy Group Structures (EGT)</h1>
+    <p class="intro">
+      Compare the bin edges of multigroup neutron energy structures used in reactor physics, shielding and activation
+      codes. The <a href="kinship.html">family tree</a> traces the interrelation between group structures, the
+      <a href="theory.html"> theory</a> explains the terms and the plots, and the
+      <a href="sources.html">sources</a> page lists where the edges and spectra come from.
+    </p>
+
+    <div class="buttons">
+      <button id="clear" type="button">Clear all</button
+      ><select id="preset" aria-label="Preset selection">
+        <option value="" hidden>Custom selection</option>
+      </select>
+    </div>
+    <div id="selection"></div>
+    <div id="spectra"></div>
+
+    <p class="hint">
+      Mouse wheel zooms the energy axis, drag moves along the energy axis (the zoom button in the plot toolbar makes
+      drag draw a zoom box), double click resets to the full range, hover on an edge shows its value and group, hover on
+      a spectrum shows the bin and its flux. The vertical axes never zoom.
+    </p>
+    <div id="empty" hidden>Nothing selected. Tick one or more structures or spectra above.</div>
+    <div id="plotbox">
+      <div id="plot"></div>
+      <!-- lies over the figure, just above the spectra panel; draw() sets its height -->
+      <select id="yscale" aria-label="Spectrum scale">
+        <option value="abs">Spectra: flux per unit lethargy [1/cm²s]</option>
+        <option value="bin">Spectra: flux per bin [1/cm²s]</option>
+        <option value="shape">Spectra: normalised, total = 1</option>
+      </select>
+    </div>
+
+    <section class="text">
+      <h2>How many groups are enough?</h2>
+      <p>
+        There is no magic number. Multigroup codes chop the energy range into groups and use one average cross section
+        per group, weighted with the neutron flux (short introduction:
+        <a href="sources.html#ref-nucpower">nuclear-power.com</a>). How many groups you need comes down to three things:
+      </p>
+      <ul>
+        <li>
+          <strong>How well you know the shape of the flux.</strong> To average a cross section over a group, you first
+          have to assume how the flux varies with energy across that group. If the group is narrow, the flux barely
+          changes across it and a rough guess will do. With more than about 50 groups you can often get away with
+          textbook shapes: a fission spectrum above 1 MeV, 1/E from 1 eV to 1 MeV and a Maxwellian below 1 eV. If the
+          group is wide, a bad guess gives you a bad cross section. That is why few-group data are normally made in two
+          steps: run a fine-group spectrum calculation for your own reactor, then collapse to a few groups with that
+          spectrum <a href="sources.html#ref-duderstadt" title="p. 291, 315">[Duderstadt 1976]</a>.
+        </li>
+        <li>
+          <strong>The reactor.</strong> In a thermal reactor most fissions come from thermal neutrons, so much of the
+          detail higher up washes out. In a fast reactor the fissions happen right where resonance absorption and
+          inelastic scattering matter most, so you need more groups
+          <a href="sources.html#ref-duderstadt" title="p. 362">[Duderstadt 1976]</a>.
+        </li>
+        <li>
+          <strong>The result you want.</strong> k<sub>eff</sub> is forgiving. Power peaking in an assembly
+          <a href="sources.html#ref-duderstadt" title="p. 369">[Duderstadt 1976]</a> or the power next to a reflector
+          <a href="sources.html#ref-waltar" title="p. 106">[Waltar 2012]</a> needs more groups.
+        </li>
+      </ul>
+      <p>What people typically use:</p>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Calculation</th>
+              <th>Groups</th>
+              <th>Source</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Thermal reactor, rough survey</td>
+              <td>2</td>
+              <td><a href="sources.html#ref-duderstadt">Duderstadt 1976</a>, p. 292</td>
+            </tr>
+            <tr>
+              <td>LWR, whole core</td>
+              <td>4 (3 fast, 1 thermal)</td>
+              <td><a href="sources.html#ref-duderstadt">Duderstadt 1976</a>, p. 292</td>
+            </tr>
+            <tr>
+              <td>Gas-cooled thermal reactor, whole core</td>
+              <td>7 to 9, several of them thermal</td>
+              <td><a href="sources.html#ref-duderstadt">Duderstadt 1976</a>, p. 292, 302</td>
+            </tr>
+            <tr>
+              <td>Fast reactor, whole core</td>
+              <td>10 to 30 in one dimension, fewer in 2D and 3D, in some cases 4</td>
+              <td><a href="sources.html#ref-waltar">Waltar 2012</a>, p. 50, 105</td>
+            </tr>
+            <tr>
+              <td>Fast reactor, severe accident</td>
+              <td>about 20, because the spectrum changes during the transient</td>
+              <td><a href="sources.html#ref-ott">Ott 1985</a>, section 11-3</td>
+            </tr>
+            <tr>
+              <td>Library of a lattice code</td>
+              <td>70 (CASMO-4), 190 (HELIOS), 586 (CASMO-5)</td>
+              <td><a href="sources.html#ref-casmo5">Rhodes 2006</a></td>
+            </tr>
+            <tr>
+              <td>Spectrum calculation for a fast reactor</td>
+              <td>about 2000 (ultrafine), 400 000 (hyperfine) in MC²-3</td>
+              <td>
+                <a href="sources.html#ref-anl">ANL/NE-11/41</a>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Keep in mind that the group numbers in the older references were also limited by the computers of the time.
+        Duderstadt and Hamilton
+        <a href="sources.html#ref-duderstadt" title="p. 529">[Duderstadt 1976]</a> want 20 to 30 groups for a proper
+        fast reactor analysis, but call 20 groups almost impossible in 3D. And even a few hundred groups will not
+        resolve every resonance. That would take tens of thousands <a href="sources.html#ref-casmo5">[Rhodes 2006]</a>,
+        so for resonances narrower than a group you still need a self-shielding model.
+      </p>
+
+      <h2>Which structure for which job</h2>
+      <p>
+        There is no single standard. Choose the coarsest structure that still resolves what you want to see. Here are
+        some recommendations:
+      </p>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>You need</th>
+              <th>Candidates</th>
+              <th>Why</th>
+              <th>Basis</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Two-group constants for a nodal code</td>
+              <td>CASMO4-2</td>
+              <td>Split at 0.625 eV</td>
+              <td>Common practice</td>
+            </tr>
+            <tr>
+              <td>Few-group constants with thermal detail</td>
+              <td>CASMO4-8</td>
+              <td>4 of the 8 groups lie below 0.625 eV</td>
+              <td>Common practice</td>
+            </tr>
+            <tr>
+              <td>Smooth spectrum plot of a thermal reactor</td>
+              <td>XMAS-172, SCALE-252</td>
+              <td>Enough groups for the shape, moderate noise</td>
+              <td>Common practice</td>
+            </tr>
+            <tr>
+              <td>Absorption in single resonances below 1 keV</td>
+              <td>SHEM-361</td>
+              <td>About 95 groups per decade between 1 and 100 eV</td>
+              <td><a href="sources.html#ref-hebert">Hébert 2008</a></td>
+            </tr>
+            <tr>
+              <td>Graphite-moderated thermal reactor, whole core</td>
+              <td>MPACT-69</td>
+              <td>Made for Magnox</td>
+              <td><a href="sources.html#ref-mpact69">Kim 2021</a></td>
+            </tr>
+            <tr>
+              <td>Criticality safety</td>
+              <td>SCALE-252, SCALE-238</td>
+              <td>Structures of the SCALE libraries</td>
+              <td>
+                <a href="sources.html#ref-scale">SCALE manual</a>, <a href="sources.html#ref-nureg">NUREG/CR-6686</a>
+              </td>
+            </tr>
+            <tr>
+              <td>Fast reactor</td>
+              <td>ECCO-33, ANL-33 (broad); ANL-230, ECCO-1968 (fine)</td>
+              <td>Groups concentrated above 1 keV</td>
+              <td>
+                <a href="sources.html#ref-marco">Di Filippo 2018</a>, <a href="sources.html#ref-anl">ANL/NE-11/41</a>
+              </td>
+            </tr>
+            <tr>
+              <td>Shielding and fusion</td>
+              <td>VIT-J-175, SCALE-200</td>
+              <td>Fine groups above 1 keV (142 of 175 and 143 of 200)</td>
+              <td>
+                <a href="sources.html#ref-fispact">FISPACT-II</a>, <a href="sources.html#ref-scale">SCALE manual</a>
+              </td>
+            </tr>
+            <tr>
+              <td>Activation, or energies above 20 MeV</td>
+              <td>CCFE-709, UKAEA-1102</td>
+              <td>Cover the range up to 1 GeV</td>
+              <td><a href="sources.html#ref-fispact">FISPACT-II</a></td>
+            </tr>
+            <tr>
+              <td>Dosimetry and flux unfolding</td>
+              <td>SAND-IIA-640</td>
+              <td>Very fine groups</td>
+              <td><a href="sources.html#ref-lanl">LA-9303-M</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>An example of use</h2>
+      <p>
+        In the paper by Rhodes, Smith and Lee <a href="sources.html#ref-casmo5" title="Table 2, p. 8">[Rhodes 2006]</a>,
+        CASMO-5 was run on two critical experiments, always with the same 586-group library but with a different number
+        of groups in the 2D transport step (Table 2). The differences to the 280-group run were worked out here; 1 pcm
+        is 0.00001 in k<sub>eff</sub>:
+      </p>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Groups in the transport step</th>
+              <th>Core I, k<sub>eff</sub></th>
+              <th>Difference [pcm]</th>
+              <th>Core II, k<sub>eff</sub></th>
+              <th>Difference [pcm]</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>8</td>
+              <td>0.99787</td>
+              <td>−208</td>
+              <td>0.99828</td>
+              <td>−85</td>
+            </tr>
+            <tr>
+              <td>40</td>
+              <td>0.99833</td>
+              <td>−162</td>
+              <td>0.99758</td>
+              <td>−155</td>
+            </tr>
+            <tr>
+              <td>70</td>
+              <td>0.99830</td>
+              <td>−165</td>
+              <td>0.99754</td>
+              <td>−159</td>
+            </tr>
+            <tr>
+              <td>108</td>
+              <td>0.99919</td>
+              <td>−76</td>
+              <td>0.99848</td>
+              <td>−65</td>
+            </tr>
+            <tr>
+              <td>229</td>
+              <td>0.99967</td>
+              <td>−28</td>
+              <td>0.99884</td>
+              <td>−29</td>
+            </tr>
+            <tr>
+              <td>280</td>
+              <td>0.99995</td>
+              <td>reference</td>
+              <td>0.99913</td>
+              <td>reference</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li>
+          Even 8 groups land within about 210 pcm of the 280-group run. Few groups work well if you collapse them from a
+          detailed spectrum.
+        </li>
+        <li>
+          More groups are not automatically better: 40 and 70 groups give practically the same answer, and for Core II
+          both are further off than 8 groups. Where you put the edges matters too, and errors can cancel by luck.
+        </li>
+        <li>
+          k<sub>eff</sub> lumps the whole reactor into one number. A reaction rate in a single resonance, or above a
+          threshold, can be a lot more sensitive.
+        </li>
+      </ul>
+      <p>
+        Rule of thumb: run it again with a finer structure. If the result you care about does not move by more than you
+        can live with, the coarser one is good enough.
+      </p>
+    </section>
+
+    <footer>
+      © 2026 Alexandru Stafie. Code: <a href="LICENSE.txt">MIT</a>. Text and figures:
+      <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Data and other third-party material
+      excluded, see <a href="NOTICE.txt">Licence</a>.
+    </footer>
+
+    <script src="vendor/plotly-basic.min.js"></script>
+    <script src="data/groups.js"></script>
+    <script src="data/spectra.js"></script>
+    <script src="density.js"></script>
+    <script src="page.js"></script>
+    <script>
+      const PAL = ['#0072B2', '#E69F00', '#000000', '#CC79A7', '#56B4E9', '#D55E00', '#F0E442']; // Okabe-Ito, no green
+      const DASH = ['solid', 'dash', 'dot', 'dashdot', 'longdash', 'longdashdot'];
+      const SYM = ['circle', 'square', 'diamond', 'cross', 'x', 'triangle-up'];
+      const LO0 = 1e-5,
+        XRANGE = [-5, 9];
+      $('theme').addEventListener('click', () => draw()); // after the switch in page.js
+
+      const ORDER = familyOrder(FAMILIES, GROUPS);
+
+      // ---- selection widgets
+      const boxes = {};
+      Object.keys(FAMILIES).forEach((f) => {
+        const items = h('div', { className: 'items' });
+        ORDER.filter((o) => o.g.family === f).forEach((o) => {
+          const cb = h('input', { type: 'checkbox' });
+          cb.onchange = () => {
+            $('preset').value = '';
+            draw();
+          };
+          boxes[o.gi] = cb;
+          items.append(h('label', { title: o.g.use }, cb, ' ' + o.g.name));
+        });
+        $('selection').append(h('fieldset', null, h('legend', { textContent: FAMILIES[f] }), items));
+      });
+      const SPEC_DEFAULT = ['PWR assembly', 'MSFR core'];
+      const SPEC = SPECTRA.map((g) => ({
+        g,
+        box: h('input', { type: 'checkbox', checked: SPEC_DEFAULT.includes(g.name), onchange: () => draw() }),
+      }));
+      $('spectra').append(
+        h(
+          'fieldset',
+          null,
+          h('legend', { textContent: 'Sample spectra' }),
+          h(
+            'div',
+            { className: 'items' },
+            ...SPEC.map((o) => h('label', { title: `${o.g.note} Flux in: ${o.g.where}.` }, o.box, ' ' + o.g.name)),
+          ),
+        ),
+      );
+      function setSel(names) {
+        ORDER.forEach((o) => {
+          boxes[o.gi].checked = names.includes(o.g.name);
+        });
+        draw();
+      }
+      $('yscale').value = 'abs'; // browsers may restore an old choice
+      $('yscale').onchange = () => draw();
+      $('clear').onclick = () => {
+        $('preset').value = '';
+        SPEC.forEach((o) => {
+          o.box.checked = false;
+        });
+        setSel([]);
+      };
+      Object.keys(PRESETS).forEach((k) => $('preset').append(h('option', { value: k, textContent: k })));
+      $('preset').onchange = () => {
+        if ($('preset').value) setSel(PRESETS[$('preset').value]);
+      };
+
+      // ---- hover texts
+      function edgeTips(g) {
+        if (g._tips) return g._tips;
+        const e = g.edges,
+          n = g.n;
+        return (g._tips = e.map((v, j) => {
+          let t = `<b>${g.name}</b><br>Edge: ${fmt(v)} eV`;
+          if (v >= 1e6) t += ` (${fmt(v / 1e6)} MeV)`;
+          else if (v >= 1e3) t += ` (${fmt(v / 1e3)} keV)`;
+          if (j === 0) return t + '<br>lowest edge';
+          t += `<br>Group ${n - j + 1} of ${n}: ${fmt(e[j - 1])} to ${fmt(v)} eV`;
+          if (e[j - 1] > 0) t += `<br>Lethargy width: ${Math.log(v / e[j - 1]).toPrecision(3)}`;
+          return t;
+        }));
+      }
+
+      // spectrum scales: y axis title and the value drawn for bin i
+      const lethargy = (g, i) => Math.log(g.edges[i + 1] / g.edges[i]);
+      const SCALE = {
+        abs: { title: 'Flux per unit lethargy [1/cm²s]', y: (g, i) => g.phi[i] * g.flux },
+        bin: { title: 'Flux per energy bin [1/cm²s]', y: (g, i) => g.phi[i] * g.flux * lethargy(g, i) },
+        shape: { title: 'Normalised flux per unit lethargy (total = 1)', y: (g, i) => g.phi[i] },
+      };
+      function specTips(g, sc) {
+        return g.phi.map(
+          (_, i) =>
+            `<b>${g.name}</b><br>${fmt(g.edges[i])} to ${fmt(g.edges[i + 1])} eV<br>${sc.title}: ${sc === SCALE.shape ? sc.y(g, i).toPrecision(3) : sc.y(g, i).toExponential(2)}<br>Relative 1σ: ${(100 * g.err[i]).toPrecision(2)} %`,
+        );
+      }
+
+      // ---- plot
+      // Each ticked structure takes the first free style slot and keeps it until unticked,
+      // so few selected structures never share a colour and colours do not jump.
+      const slots = [],
+        specSlots = []; // structures and spectra are styled independently
+      function assignSlots(sel, slots) {
+        slots.forEach((o, i) => {
+          if (o && !sel.includes(o)) slots[i] = null;
+        });
+        sel.forEach((o) => {
+          if (slots.includes(o)) return;
+          const free = slots.findIndex((x) => !x);
+          slots[free < 0 ? slots.length : free] = o;
+        });
+        // slots below 7 (or 42 for larger selections) give unique colour and dash pairs: move anything above into a gap
+        const lim = sel.length <= 7 ? 7 : 42;
+        sel.forEach((o) => {
+          const i = slots.indexOf(o);
+          let f = slots.findIndex((x) => !x);
+          if (f < 0) f = slots.length;
+          if (i >= lim && f < lim) {
+            slots[i] = null;
+            slots[f] = o;
+          }
+        });
+        sel.forEach((o) => {
+          const i = slots.indexOf(o);
+          o.col = isDark() && PAL[i % 7] === '#000000' ? '#FFFFFF' : PAL[i % 7];
+          o.dash = DASH[i % 6];
+          o.sym = SYM[i % 6];
+        });
+      }
+      // the menu of the spectrum scale lies just above the spectra panel
+      function placeScale() {
+        const { _size: size, yaxis3 } = $('plot')._fullLayout;
+        if (!yaxis3) return;
+        const alone = yaxis3.domain[1] === 1; // then it goes above the energy labels
+        $('yscale').style.top = `${size.t + size.h * (1 - yaxis3.domain[1]) - px(alone ? 54 : 48)}px`;
+      }
+
+      function draw() {
+        const sel = ORDER.filter((o) => boxes[o.gi].checked);
+        const spec = SPEC.filter((o) => o.box.checked);
+        try {
+          // kept until the tab closes, so a visit to another page does not lose the selection
+          sessionStorage.setItem(
+            'egt-selection',
+            JSON.stringify({
+              sel: sel.map((o) => o.g.name),
+              spec: spec.map((o) => o.g.name),
+              scale: $('yscale').value,
+              preset: $('preset').value,
+            }),
+          );
+        } catch (e) {
+          /* storage blocked: selection not kept */
+        }
+        assignSlots(sel, slots);
+        assignSlots(spec, specSlots);
+        const k = sel.length,
+          ns = spec.length,
+          plot = $('plot');
+        $('empty').hidden = k + ns > 0;
+        plot.hidden = k + ns === 0;
+        $('yscale').hidden = !ns; // only for the spectra
+        if (!(k + ns)) {
+          Plotly.purge(plot);
+          return;
+        }
+
+        const data = [],
+          decX = [],
+          decTxt = [];
+        sel.forEach((o, i) => {
+          const g = o.g,
+            col = o.col;
+          const ex = g.edges.map((v) => (v > 0 ? v : LO0)),
+            lx = [],
+            ly = [];
+          ex.forEach((v) => {
+            lx.push(v, v, null);
+            ly.push(-i - 0.4, -i + 0.4, null);
+          });
+          data.push({
+            type: 'scatter',
+            mode: 'lines',
+            x: lx,
+            y: ly,
+            xaxis: 'x',
+            yaxis: 'y',
+            hoverinfo: 'skip',
+            showlegend: false,
+            line: { color: col, width: g.n < 30 ? 2 : 0.7 },
+          });
+          data.push({
+            type: 'scatter',
+            mode: 'markers',
+            x: ex,
+            y: ex.map(() => -i),
+            xaxis: 'x',
+            yaxis: 'y',
+            showlegend: false,
+            marker: { size: px(10), opacity: 0, color: col },
+            customdata: edgeTips(g),
+            hovertemplate: '%{customdata}<extra></extra>',
+          });
+        });
+        const bx = [],
+          by = [],
+          bt = [];
+        sel.forEach((o) => {
+          const g = o.g,
+            c = groupsPerDecade(g.edges),
+            x = [],
+            y = [],
+            t = [],
+            size = [];
+          c.forEach((n, d) => {
+            // three points per decade: explicit steps, hoverable along the step
+            const e = d + DEC_MIN,
+              lo = Math.pow(10, e),
+              hi = Math.pow(10, e + 1);
+            const tip = `${g.name}: ${n} group${n === 1 ? '' : 's'} from 1e${e} to 1e${e + 1} eV`;
+            x.push(lo, Math.pow(10, e + 0.5), hi);
+            y.push(n, n, n);
+            t.push(tip, tip, tip);
+            size.push(0, px(7), 0);
+          });
+          data.push({
+            type: 'scatter',
+            mode: 'lines+markers',
+            name: g.name,
+            x,
+            y,
+            xaxis: 'x2',
+            yaxis: 'y2',
+            customdata: t,
+            hovertemplate: '%{customdata}<extra></extra>',
+            line: { color: o.col, dash: o.dash, width: 1.6 },
+            marker: { symbol: o.sym, size, color: o.col },
+          });
+        });
+
+        const sc = SCALE[$('yscale').value],
+          peaks = [];
+        spec.forEach((o) => {
+          const g = o.g,
+            val = g.phi.map((_, i) => sc.y(g, i));
+          peaks.push(Math.log10(Math.max(...val)));
+          const x = [],
+            y = [],
+            mt = [],
+            tips = specTips(g, sc);
+          val.forEach((v, i) => {
+            // horizontal step per bin; empty bins break the line
+            const lo = g.edges[i],
+              hi = g.edges[i + 1];
+            if (!(v > 0)) {
+              x.push(lo);
+              y.push(null);
+              mt.push('');
+              return;
+            }
+            x.push(lo, Math.sqrt(lo * hi), hi);
+            y.push(v, v, v);
+            mt.push(tips[i], tips[i], tips[i]);
+          });
+          data.push({
+            type: 'scatter',
+            mode: 'lines',
+            name: g.name,
+            x,
+            y,
+            xaxis: 'x3',
+            yaxis: 'y3',
+            legend: 'legend2',
+            legendgroup: g.name,
+            line: { color: o.col, dash: o.dash, width: g.phi.length > 2000 ? 1 : 1.4 },
+            customdata: mt,
+            hovertemplate: '%{customdata}<extra></extra>',
+          });
+        });
+
+        // panel heights in px, from the top: edges, groups per decade, (structure legend), spectra
+        const W = (plot.clientWidth || 800) - px(110), // without the axis labels on the left
+          rows = (n, w) => Math.ceil(n / Math.max(1, Math.floor(W / px(w))));
+        const legRows = rows(k, Math.max(140, ...sel.map((o) => 6.5 * o.g.name.length + 50))), // columns as wide as the longest name
+          specRows = rows(ns, 200);
+        const topPx = k ? px(Math.max(34 * k + 10, 140)) : 0,
+          botPx = k ? px(300) : 0,
+          gap = k ? px(40) : 0;
+        const specPx = ns ? px(340) : 0,
+          specGap = k && ns ? px(128 + 22 * legRows) : 0; // axis title, structure legend, menu of the spectrum scale
+        const H = topPx + gap + botPx + specGap + specPx;
+        const M = {
+          l: px(10),
+          r: px(20),
+          t: px(k ? 56 : 88), // spectra alone: room for the menu below the toolbar
+          b: px(60 + 22 * (ns ? specRows : legRows)),
+        };
+        const yb = specPx + specGap; // bottom of the groups-per-decade panel
+        const key = sel.map((o) => o.gi).join(',');
+        const th = isDark()
+          ? { fg: '#e6e6e6', bg: '#121212', grid: '#333', note: '#aaa' }
+          : { fg: '#1a1a1a', bg: '#fff', grid: '#e6e6e6', note: '#555' };
+        const grey = { color: '#888', width: 1, dash: 'dash' };
+        const shapes = [],
+          notes = [];
+        [
+          [0.625, '0.625 eV thermal cut'],
+          [2e7, '20 MeV'],
+        ].forEach(([x, txt]) => {
+          [...(k ? ['', '2'] : []), ...(ns ? ['3'] : [])].forEach((a) =>
+            shapes.push({
+              type: 'line',
+              xref: 'x' + a,
+              yref: `y${a} domain`,
+              x0: x,
+              x1: x,
+              y0: 0,
+              y1: 1,
+              line: grey,
+              layer: 'below',
+            }),
+          );
+          notes.push({
+            xref: k ? 'x' : 'x3',
+            yref: 'paper',
+            x: Math.log10(x),
+            y: 1,
+            xanchor: x < 1 ? 'left' : 'right',
+            yanchor: 'bottom',
+            text: txt,
+            showarrow: false,
+            font: { size: px(11), color: th.note },
+          });
+        });
+        const xax = {
+          type: 'log',
+          range: XRANGE,
+          uirevision: 'x',
+          exponentformat: 'power',
+          showgrid: true,
+          gridcolor: th.grid,
+          showspikes: true,
+          spikemode: 'across',
+          spikesnap: 'cursor',
+          spikethickness: 1,
+          spikedash: 'dot',
+          spikecolor: '#888',
+          ticks: 'outside',
+        };
+        const layout = {
+          height: H + M.t + M.b,
+          margin: M,
+          showlegend: true,
+          hovermode: 'closest',
+          hoverdistance: 40,
+          dragmode: 'pan',
+          font: { family: 'system-ui, Helvetica, Arial, sans-serif', size: px(12), color: th.fg },
+          paper_bgcolor: th.bg,
+          plot_bgcolor: th.bg,
+          hoverlabel: {
+            bgcolor: th.bg,
+            bordercolor: th.fg,
+            font: { size: px(13), color: th.fg },
+            align: 'left',
+            namelength: -1,
+          },
+          legend: {
+            orientation: 'h',
+            traceorder: 'normal',
+            x: 0,
+            xanchor: 'left',
+            y: (yb - px(52)) / H,
+            yanchor: 'top',
+            font: { size: px(11) },
+          },
+          shapes,
+          annotations: notes,
+        };
+        if (k)
+          Object.assign(layout, {
+            xaxis: { ...xax, domain: [0, 1], anchor: 'y', showticklabels: false },
+            xaxis2: { ...xax, domain: [0, 1], anchor: 'y2', matches: 'x', title: { text: 'Neutron energy [eV]' } },
+            yaxis: {
+              domain: [(yb + botPx + gap) / H, 1],
+              anchor: 'x',
+              range: [-(k - 1) - 0.6, 0.6],
+              fixedrange: true,
+              tickmode: 'array',
+              tickvals: sel.map((o, i) => -i),
+              ticktext: sel.map((o) => o.g.name),
+              showgrid: false,
+              zeroline: false,
+              automargin: true,
+              uirevision: key,
+            },
+            yaxis2: {
+              domain: [yb / H, (yb + botPx) / H],
+              anchor: 'x2',
+              fixedrange: true,
+              rangemode: 'tozero',
+              title: { text: 'Groups per decade' },
+              gridcolor: th.grid,
+              zeroline: false,
+              automargin: true,
+              uirevision: key,
+            },
+          });
+        // absolute scale: five decades below the lowest peak stay visible
+        const yr =
+          sc !== SCALE.shape && ns ? [Math.floor(Math.min(...peaks) - 5), Math.ceil(Math.max(...peaks))] : [-6, 0];
+        if (ns)
+          Object.assign(layout, {
+            legend2: {
+              orientation: 'h',
+              traceorder: 'normal',
+              x: 0,
+              xanchor: 'left',
+              y: -(px(52) / H),
+              yanchor: 'top',
+              font: { size: px(11) },
+            },
+            xaxis3: {
+              ...xax,
+              domain: [0, 1],
+              anchor: 'y3',
+              ...(k ? { matches: 'x' } : {}),
+              title: { text: 'Neutron energy [eV]' },
+            },
+            yaxis3: {
+              type: 'log',
+              domain: [0, specPx / H],
+              anchor: 'x3',
+              range: yr,
+              fixedrange: true,
+              dtick: yr[1] - yr[0] > 10 ? 2 : 1,
+              exponentformat: 'power',
+              title: { text: sc.title },
+              gridcolor: th.grid,
+              zeroline: false,
+              automargin: true,
+            },
+          });
+        Plotly.react(plot, data, layout, {
+          responsive: true,
+          scrollZoom: true,
+          displaylogo: false,
+          displayModeBar: true,
+          modeBarButtonsToRemove: [
+            'select2d',
+            'lasso2d',
+            'autoScale2d',
+            'hoverClosestCartesian',
+            'hoverCompareCartesian',
+          ],
+        });
+        // after every drawing, also on a new window width: Plotly may shift the panels to fit the legends
+        plot.removeAllListeners('plotly_afterplot');
+        plot.on('plotly_afterplot', placeScale);
+        placeScale();
+      }
+
+      let kept = null;
+      try {
+        kept = JSON.parse(sessionStorage.getItem('egt-selection'));
+      } catch (e) {
+        /* storage blocked */
+      }
+      if (kept) {
+        SPEC.forEach((o) => {
+          o.box.checked = kept.spec.includes(o.g.name);
+        });
+        $('yscale').value = kept.scale;
+      }
+      $('preset').value = kept ? kept.preset : 'Default selection';
+      setSel(kept ? kept.sel : PRESETS['Default selection']);
+    </script>
+  </body>
+</html>

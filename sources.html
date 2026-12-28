@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sources of the energy group structures</title>
+    <script src="theme.js"></script>
+    <link rel="stylesheet" href="page.css" />
+  </head>
+  <body>
+    <nav>
+      <a href="https://nuketools.eu/">NukeTools</a><a href="index.html">EGT-Plot</a><a href="kinship.html">Family tree</a
+      ><a href="theory.html">Theory</a><span aria-current="page">Sources</span
+      ><button id="theme" type="button">Dark mode</button>
+    </nav>
+    <h1>Sources of the structures and spectra</h1>
+
+    <section id="references"><h2>All structures and their sources</h2></section>
+
+    <footer>
+      © 2026 Alexandru Stafie. Code: <a href="LICENSE.txt">MIT</a>. Text and figures:
+      <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Data and other third-party material
+      excluded, see <a href="NOTICE.txt">Licence</a>.
+    </footer>
+
+    <script src="data/groups.js"></script>
+    <script src="data/spectra.js"></script>
+    <script src="density.js"></script>
+    <script src="page.js"></script>
+    <script>
+      function link(text, url) {
+        return url ? h('a', { href: url, textContent: text, target: '_blank', rel: 'noopener' }) : text;
+      }
+
+      const ORDER = familyOrder(FAMILIES, GROUPS);
+
+      // ---- references table
+      (function () {
+        const CHECK = {
+          table: 'edges confirmed in the document',
+          partial: 'partly confirmed in the document',
+          code: 'taken from source code, not confirmed in a document',
+          doc: 'taken from code documentation (Serpent wiki), not confirmed in the original publication',
+          deck: 'taken from an NJOY input deck, not confirmed in a document',
+          reconstructed:
+            'RECONSTRUCTED, not the original table: group counts per band follow the documents, many edges are assumed (see note)',
+        };
+        const head = [
+          'Structure',
+          'Groups',
+          'Range [eV]',
+          'Groups ≤ 0.625 eV',
+          'Use',
+          'Edges taken from',
+          'Reference',
+          'Check',
+        ];
+        const keys = Object.keys(REFS),
+          body = h('tbody');
+        const cite = (k) => h('a', { href: '#ref-' + k, textContent: `[${refNo(k)}]`, title: REFS[k].text });
+        ORDER.forEach(({ g }) => {
+          const refs = h('td');
+          if (!g.refs.length) refs.append(h('b', { textContent: 'No reference currently found' }));
+          g.refs.forEach((r, i) => {
+            if (i) refs.append(' ');
+            refs.append(cite(r));
+          });
+          const chk = [CHECK[g.status], g.check, g.note].filter(Boolean).join('. ');
+          body.append(
+            h(
+              'tr',
+              null,
+              h('td', { textContent: g.name }),
+              h('td', { className: 'num', textContent: g.n }),
+              h('td', { className: 'num', textContent: fmt(g.edges[0]) + ' to ' + fmt(g.edges[g.edges.length - 1]) }),
+              h('td', { className: 'num', textContent: groupsBelow(g.edges) }),
+              h('td', { textContent: g.use }),
+              h('td', null, cite(g.src)),
+              refs,
+              h('td', { textContent: chk }),
+            ),
+          );
+        });
+        const count = (s) => GROUPS.filter((g) => g.status === s).length;
+        $('references').append(
+          h('p', {
+            textContent: `How far each structure is checked: ${count('table')} are confirmed edge by edge in a document and ${count('partial')} in part (SHEM-361, groups 56 to 173), ${count('doc')} come from Serpent documentation only, ${count('code')} from source code (OpenMC, NJOY, ARMI) without a document that prints their edges, ${count('deck')} from an NJOY input deck, and ${count('reconstructed')} is reconstructed. Structures from source code rest on one code lineage each, so an error shared by those codes would not show in the cross-checks. The short "Use" text of each structure has had no independent review.`,
+          }),
+          h('p', {
+            textContent:
+              'The 14 CASMO structures are named CASMO4-n because Di Filippo et al. (Table 1) list them as CASMO-4 structures, and Rhodes et al. (2006) call the 70-group library the CASMO-4 standard; OpenMC and the Serpent wiki call them CASMO-n without a version. CASMO5-95, 50 and 31 are not included, because no public data gives their edges (only the Studsvik library documentation, which is not public). CASMO5-586 is a reconstruction, not the Studsvik table: do not use it where the real CASMO5 edges matter.',
+          }),
+        );
+        $('references').append(
+          h(
+            'div',
+            { className: 'scroll' },
+            h('table', null, h('thead', null, h('tr', null, ...head.map((t) => h('th', { textContent: t })))), body),
+          ),
+        );
+        $('references').append(
+          h('h2', { id: 'sample-spectra', textContent: 'Sample spectra and their sources' }),
+          h(
+            'div',
+            { className: 'scroll' },
+            h(
+              'table',
+              null,
+              h(
+                'thead',
+                null,
+                h(
+                  'tr',
+                  null,
+                  ...[
+                    'Spectrum',
+                    'Bins drawn',
+                    'Flux in',
+                    'Code',
+                    'Library',
+                    'Total flux [1/cm²s]',
+                    'Power and volume used',
+                    'Description',
+                    'Output file',
+                  ].map((t) => h('th', { textContent: t })),
+                ),
+              ),
+              h(
+                'tbody',
+                null,
+                ...SPECTRA.map((g) =>
+                  h(
+                    'tr',
+                    null,
+                    h('td', { textContent: g.name }),
+                    h('td', { className: 'num', textContent: g.phi.length }),
+                    ...[g.where, g.code, g.lib || 'not recorded', g.flux.toExponential(2), g.basis, g.note, g.file].map(
+                      (t) => h('td', { textContent: t }),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        $('references').append(
+          ...[
+            "Total flux of the PWR, MSFR, ALFRED and ABR-1000 spectra (OpenMC): flux per source neutron × P / (kappa-fission × 1.602177E-19 J/eV) / V. OpenMC's kappa-fission leaves out the energy of capture gammas, so these fluxes are slightly high (a few per cent). The powers of the assemblies are core averages, not those of a specific position. Serpent spectra: total flux × P / TOT_POWER / V. Snowflake: fissions per source neutron with 200 MeV per fission. ICSBEP ICF4: flux per source × P / (k / ν × Q), with k = 0.997905, ν = 2.538 and Q = 203.203 MeV per fission from the same runs.",
+            'Tallies read from the output files: VVER-440 DET1 (already per unit lethargy, TOT_POWER 1.67016E-11 W per cm); HTGR DET10; HP-MR DETEnergyDetector; Snowflake tally 2 (flux) and tally 1 (fissions); ICF4 tally 904; PWR, MSFR, ALFRED and ABR-1000 tallies flux_all and rates; BWR and CANDU-6 DETflux_all (TOT_POWER 1.28454E-11 W and 1.44084E-11 W). Old Serpent _det0.m files (HTGR, VVER) have 13 columns, new ones 12; the value is column 11 and the error column 12 in both.',
+            'Checks: the HTGR and VVER sums match TOT_FLUX in their _res.m files; the VVER rod power agrees within 1 % with 1375 MW / 349 assemblies / 2.42 m; the Snowflake total flux matches its source study. The OpenMC HP-MR tally file is not used, because its tally starts at 1 eV and misses the thermal part. ICF4: ANL-6408 (hazard report of ZPR-III, 1961) gives "less than a few watts" as the usual power (p. 7) and 1 kW as the desired maximum (p. 29).',
+          ].map((t) => h('p', { textContent: t })),
+        );
+        $('references').append(
+          h('h2', { textContent: 'References' }),
+          h('ol', { id: 'reflist' }, ...keys.map((k) => h('li', { id: 'ref-' + k }, link(REFS[k].text, REFS[k].url)))),
+        );
+      })();
+    </script>
+  </body>
+</html>

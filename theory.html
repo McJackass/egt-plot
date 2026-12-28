@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Theory of energy group structures</title>
+    <script src="theme.js"></script>
+    <link rel="stylesheet" href="page.css" />
+  </head>
+  <body>
+    <nav>
+      <a href="https://nuketools.eu/">NukeTools</a><a href="index.html">EGT-Plot</a><a href="kinship.html">Family tree</a
+      ><span aria-current="page">Theory</span><a href="sources.html">Sources</a
+      ><button id="theme" type="button">Dark mode</button>
+    </nav>
+    <h1>Theory of energy group structures</h1>
+
+    <section class="text">
+      <h2>What a group structure is</h2>
+      <p>
+        A <strong>group structure</strong> is a published list of energy edges. Each interval between two edges is one
+        <strong>group</strong>. By convention, group 1 has the highest energy
+        <a href="sources.html#ref-lamarsh" title="p. 248">[Lamarsh 2001]</a>.
+      </p>
+      <p>
+        <strong>Energy bins</strong> are the intervals of a tally, and you choose their edges yourself. Example: a tally
+        with the edges 0, 0.625 eV and 20 MeV has two energy bins, one for the thermal and one for the fast neutrons.
+        These two bins are also the two groups of the structure CASMO4-2. The only difference is that a group structure
+        is published under a name, so everybody who uses that name uses the same edges.
+      </p>
+      <p>How much the choice matters depends on the job:</p>
+      <ul>
+        <li>
+          <strong>Tally in a continuous-energy Monte Carlo code.</strong> The edges only sort the scores into boxes.
+          They do not change the neutron transport or k<sub>eff</sub>.
+        </li>
+        <li>
+          <strong>Producing group constants for another code.</strong> The data are prepared for the specified energy
+          group structure of the receiving code, so the edges must match
+          <a href="sources.html#ref-oka" title="p. 59">[Oka 2014]</a>.
+        </li>
+        <li>
+          <strong>Multigroup transport.</strong> The structure is part of the physics approximation. It changes both the
+          result and the run time. It is often too costly in computer time to use a large number of groups for a whole
+          reactor, so the initial design calculations use only a few
+          <a href="sources.html#ref-lamarsh" title="p. 309">[Lamarsh 2001]</a>.
+        </li>
+      </ul>
+
+      <h2>Averaging a cross section over a group</h2>
+      <p>
+        The cross section of group <i>g</i> is the average over the group, weighted with the neutron flux
+        <a href="sources.html#ref-marco">[Di Filippo 2018]</a>:
+      </p>
+      <math display="block"
+        ><msub><mi>σ</mi><mi>g</mi></msub
+        ><mo>=</mo
+        ><mfrac
+          ><mrow
+            ><msubsup
+              ><mo>∫</mo><msub><mi>E</mi><mi>g</mi></msub
+              ><msub
+                ><mi>E</mi><mrow><mi>g</mi><mo>−</mo><mn>1</mn></mrow></msub
+              ></msubsup
+            ><mi>σ</mi><mo>(</mo><mi>E</mi><mo>)</mo><mi>Φ</mi><mo>(</mo><mi>E</mi><mo>)</mo><mi>d</mi><mi>E</mi></mrow
+          ><mrow
+            ><msubsup
+              ><mo>∫</mo><msub><mi>E</mi><mi>g</mi></msub
+              ><msub
+                ><mi>E</mi><mrow><mi>g</mi><mo>−</mo><mn>1</mn></mrow></msub
+              ></msubsup
+            ><mi>Φ</mi><mo>(</mo><mi>E</mi><mo>)</mo><mi>d</mi><mi>E</mi></mrow
+          ></mfrac
+        ></math
+      >
+      <p>
+        The flux Φ appears in the formula, so the group cross section depends on the reactor. For an extremely fine
+        group structure, the cross sections and hence the flux would tend to be smoothly varying over a given group, and
+        hence even a very crude approximation to the flux would be sufficient. Because of the resonances, however, the
+        groups would have to be very finely divided indeed
+        <a href="sources.html#ref-duderstadt" title="p. 291">[Duderstadt 1976]</a>. That is one reason for using many
+        groups, and for placing them where the cross section or the flux changes quickly.
+      </p>
+
+      <h2>Lethargy and groups per decade</h2>
+      <p>
+        <strong>Lethargy</strong> is defined as u = ln(<i>E</i><sub>M</sub>/<i>E</i>), where <i>E</i><sub>M</sub> is an
+        arbitrary energy, usually that of the highest energy neutron in the system. As a neutron slows down, its
+        lethargy increases <a href="sources.html#ref-lamarsh" title="p. 71">[Lamarsh 2001]</a>. Group widths are
+        compared in lethargy, because only the energy ratio counts. A group from <i>E</i><sub>low</sub> to <i>E</i
+        ><sub>high</sub> has the width Δu = ln(<i>E</i><sub>high</sub>/<i>E</i><sub>low</sub>). One energy decade is ln
+        10 = 2.303 wide, so equal groups give
+      </p>
+      <math display="block"
+        ><mtext>groups per decade</mtext><mo>=</mo
+        ><mfrac
+          ><mrow><mi>ln</mi><mn>10</mn></mrow
+          ><mrow><mi>Δ</mi><mi>u</mi></mrow></mfrac
+        ><mo>≈</mo
+        ><mfrac
+          ><mn>2.303</mn><mrow><mi>Δ</mi><mi>u</mi></mrow></mfrac
+        ></math
+      >
+      <p>
+        Example: 50 groups per decade means Δu ≈ 0.046, so each group is about 4.7 % wide in energy. The
+        groups-per-decade plot on the <a href="index.html">EGT-Plot page</a> counts the groups in each decade. A group
+        that crosses a decade limit is counted where its geometric midpoint lies, so very coarse structures show 0 in
+        some decades although they cover them.
+      </p>
+
+      <h2>What to look for in the plot</h2>
+      <p>These points refer to the plots on the <a href="index.html">EGT-Plot page</a>.</p>
+      <ul>
+        <li>
+          <strong>Thermal range (below about 1 eV).</strong> Groups here follow the thermal peak and its shift with
+          temperature. Some calculations take the thermal range up to about 4 eV
+          <a href="sources.html#ref-oka" title="p. 77">[Oka 2014]</a>. An edge at 0.625 eV is needed if you want the
+          usual two-group split of water reactors. In an HTGR the cutoff is higher, typically at 2.38 eV
+          <a href="sources.html#ref-duderstadt" title="p. 369">[Duderstadt 1976]</a>.
+        </li>
+        <li>
+          <strong>Resonance range (about 1 eV to 10 keV).</strong> If a resonance is narrower than the group, the flux
+          dip inside it must be corrected with a self-shielding model. SHEM-361 uses fine groups between 22.5 eV and
+          11.14 keV to need less of this correction <a href="sources.html#ref-hebert">[Hébert 2008]</a>
+          <a href="sources.html#ref-openmc">[OpenMC]</a>. The resonances do not end at 10 keV. For U-238, capture
+          resonances are resolved up to about 10 keV; the unresolved resonances occur at higher energies, where the peak
+          resonance cross sections are lower <a href="sources.html#ref-waltar" title="p. 91, 92">[Waltar 2012]</a>. The
+          energy range where self-shielding begins to influence the results is between 100 keV and 1 MeV
+          <a href="sources.html#ref-waltar" title="p. 81">[Waltar 2012]</a>.
+        </li>
+        <li>
+          <strong>Fast range (above about 10 keV).</strong> Important for the fission spectrum, threshold reactions and
+          fast reactors. Fast reactors need good groups below it too: with ceramic fuel, the main contribution to the
+          Doppler effect of the fertile material occurs at low energy, i.e., in the 0.1–10 keV range
+          <a href="sources.html#ref-waltar" title="p. 121">[Waltar 2012]</a>.
+        </li>
+        <li>
+          <strong>Upper limit.</strong> Most reactor structures stop between 10 and 20 MeV. Most nuclear design codes
+          handle the range of 10<sup>−5</sup> eV to 10 MeV <a href="sources.html#ref-oka" title="p. 53">[Oka 2014]</a>.
+          Activation structures such as CCFE-709 continue to 1 GeV, and those extra groups stay empty in a fission
+          reactor.
+        </li>
+      </ul>
+
+      <h2>Reading the sample spectra</h2>
+      <p>
+        The third plot on the <a href="index.html">EGT-Plot page</a> shows calculated neutron spectra on the same energy
+        axis, so you can see where a structure puts its groups and where the neutrons are. The menu above it has three
+        choices: the absolute flux per unit lethargy, the absolute flux in each energy bin, and the normalised flux per
+        unit lethargy, where the total flux is scaled to 1:
+      </p>
+      <math display="block"
+        ><msub><mi>φ</mi><mi>g</mi></msub
+        ><mo>=</mo
+        ><mfrac
+          ><msub><mi>Φ</mi><mi>g</mi></msub
+          ><mrow
+            ><mi>ln</mi><mo>(</mo><msub><mi>E</mi><mi>high</mi></msub
+            ><mo>/</mo><msub><mi>E</mi><mi>low</mi></msub
+            ><mo>)</mo><mo>·</mo><mo>∑</mo><mi>Φ</mi></mrow
+          ></mfrac
+        ></math
+      >
+      <p>
+        Dividing by the lethargy width makes curves with different bins comparable. The flux per bin is not divided:
+        wider bins give higher values, so do not compare spectra with different bins in that view. The normalised flux
+        does not depend on the reactor power or the volume. The absolute flux does: it is the normalised flux multiplied
+        by the total flux, averaged over the volume in the <a href="sources.html#sample-spectra">table of spectra</a>.
+        Powers and volumes differ between the cases, so compare spectra in the normalised view. For the ICSBEP ICF4
+        benchmark the power is a reference value of 1 W. Hover shows the statistical uncertainty of each bin.
+      </p>
+      <p>
+        The PWR, BWR, CANDU-6, MSFR, ALFRED and ABR-1000 spectra have 10000 bins of equal lethargy (0.28 % wide), so the
+        single resonances of U-238 below about 1 keV can be seen when you zoom in. Their curves stop where the
+        uncertainty of a bin exceeds 10 %. The fast reactors have almost no neutrons at low energies, so their curves
+        start higher.
+      </p>
+
+      <h2>Collapsing to fewer groups</h2>
+      <p>
+        Fine fluxes and reaction rates can be summed into coarser groups later, but only if every coarse edge is also a
+        fine edge. Cross sections are not summed. When several fine groups <i>g</i> are collapsed into one broad group
+        with index <i>G</i>, the collapsed cross section is computed conserving the corresponding reaction rates, so the
+        fine-group flux is the weight <a href="sources.html#ref-waltar" title="p. 105, 106">[Waltar 2012]</a>:
+      </p>
+      <math display="block"
+        ><msub><mi>σ</mi><mi>G</mi></msub
+        ><mo>=</mo
+        ><mfrac
+          ><mrow
+            ><munder
+              ><mo>∑</mo><mrow><mi>g</mi><mo>∈</mo><mi>G</mi></mrow></munder
+            ><msub><mi>σ</mi><mi>g</mi></msub
+            ><msub><mi>Φ</mi><mi>g</mi></msub></mrow
+          ><mrow
+            ><munder
+              ><mo>∑</mo><mrow><mi>g</mi><mo>∈</mo><mi>G</mi></mrow></munder
+            ><msub><mi>Φ</mi><mi>g</mi></msub></mrow
+          ></mfrac
+        ></math
+      >
+      <p>
+        Coarse results can never be split again. Before choosing a fine structure, select it on the
+        <a href="index.html">EGT-Plot page</a> together with the coarse one you will need and compare the edges.
+        Example: XMAS-172 and SHEM-361 contain the 0.625 eV edge, CCFE-709 does not, so CCFE-709 results cannot be
+        collapsed exactly to CASMO4-2.
+      </p>
+
+      <h2>More groups, more noise per group</h2>
+      <p>In Monte Carlo, the price of fine groups is mostly statistical. Step by step:</p>
+      <ol>
+        <li>A run with a fixed number of histories produces a fixed number of scores.</li>
+        <li>Cut one group into four equal parts, and each part receives about a quarter of the scores.</li>
+        <li>
+          The relative error of a group goes as 1/√(number of scores). A quarter of the scores gives √4 = 2 times the
+          relative error.
+        </li>
+        <li>
+          For a well-behaved tally, the relative error is also proportional to 1/√<i>N</i>, where <i>N</i> is the number
+          of histories. Thus, to halve it, the total number of histories must be increased fourfold
+          <a href="sources.html#ref-mcnp5" title="p. 1-6, 2-110">[MCNP5 2008]</a>. So the four parts need four times the
+          histories to be as precise as the one group was.
+        </li>
+        <li>The sum over the four parts is unchanged, and so is its relative error.</li>
+      </ol>
+      <p>
+        This assumes independent scores that are spread evenly over the four parts. It is a rule of thumb, not an exact
+        result: the contributions to a tally from the same history are correlated, so MCNP computes the error from
+        complete histories and not from single scores <a href="sources.html#ref-mcnp5" title="p. 1-6">[MCNP5 2008]</a>.
+      </p>
+      <h3>The catch: the tally must be well behaved</h3>
+      <p>
+        The 1/√<i>N</i> rule holds only for a well-behaved tally. For a poorly behaved tally, the relative error may
+        even increase as the number of histories increases
+        <a href="sources.html#ref-mcnp5" title="p. 1-6">[MCNP5 2008]</a>. A typical cause is a few histories with a very
+        large score, for example from a particle with a large weight:
+      </p>
+      <ul>
+        <li>
+          <strong>The large score is sampled.</strong> The mean and the relative error jump up in the middle of the run.
+          This is easy to see <a href="sources.html#ref-mcnp5" title="p. 2-123">[MCNP5 2008]</a>.
+        </li>
+        <li>
+          <strong>The large score is not sampled.</strong> The result looks converged, but it may be substantially
+          smaller than the correct one. This is the more troublesome case, because it is difficult to detect
+          <a href="sources.html#ref-mcnp5" title="p. 2-123">[MCNP5 2008]</a>.
+        </li>
+      </ul>
+      <p>
+        Usual limits for a tally in MCNP: a relative error below 0.10, or below 0.05 for point detectors
+        <a href="sources.html#ref-mcnp5" title="p. 2-116">[MCNP5 2008]</a>, and a variance of the variance below 0.1
+        <a href="sources.html#ref-primer" title="p. 41, 44">[MCNP Primer 2024]</a>. With fine groups, check them for
+        every bin and not only for the total: the total can be fine while the bins with few scores are not.
+      </p>
+      <p>
+        A small relative error means a precise result, not necessarily an accurate one. It refers only to the precision
+        of the Monte Carlo calculation itself, and not to the accuracy of the result compared to the true physical
+        value. That also depends on the uncertainties in the physical data, the modeling and the approximations
+        <a href="sources.html#ref-mcnp5" title="p. 1-6">[MCNP5 2008]</a>.
+      </p>
+    </section>
+
+    <footer>
+      © 2026 Alexandru Stafie. Code: <a href="LICENSE.txt">MIT</a>. Text and figures:
+      <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Data and other third-party material
+      excluded, see <a href="NOTICE.txt">Licence</a>.
+    </footer>
+
+    <script src="data/groups.js"></script>
+    <!-- REFS, for the citation numbers -->
+    <script src="page.js"></script>
+  </body>
+</html>

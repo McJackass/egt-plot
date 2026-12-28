@@ -1,0 +1,15 @@
+EGT-Plot, part of NukeTools (https://nuketools.eu)
+Copyright (c) 2026 Alexandru Stafie
+
+Code (HTML, CSS, JavaScript and Python written for this tool): MIT License, see
+  LICENSE.txt.
+Text and figures: Creative Commons Attribution 4.0 International (CC BY 4.0),
+  https://creativecommons.org/licenses/by/4.0/
+The name NukeTools is not licensed.
+
+Not covered, these stay under the terms of their owners:
+- plotly.js, (c) Plotly, Inc., MIT License (vendor/plotly-basic.min.js)
+- group edges, sample spectra and quoted text, listed with their origin on the
+  sources page (sources.html)
+- the parts of the family tree that follow Figure 3 of M. Di Filippo et al.,
+  ICONE26-81445 (2018), https://doi.org/10.1115/ICONE26-81445

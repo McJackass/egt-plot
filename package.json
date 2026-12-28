@@ -1,0 +1,8 @@
+{
+  "name": "egt-plot",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "test": "node tools/test_density.js && node tools/test_kinship.js"
+  }
+}
