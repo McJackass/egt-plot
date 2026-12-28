@@ -5,7 +5,8 @@ Code (HTML, CSS, JavaScript and Python written for this tool): MIT License, see
   LICENSE.txt.
 Text and figures: Creative Commons Attribution 4.0 International (CC BY 4.0),
   https://creativecommons.org/licenses/by/4.0/
-The name NukeTools is not licensed.
+NukeTools name and logo (img/logo.webp): (c) Alexandru Stafie, all rights
+  reserved.
 
 Not covered, these stay under the terms of their owners:
 - plotly.js, (c) Plotly, Inc., MIT License (vendor/plotly-basic.min.js)

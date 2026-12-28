@@ -1,3 +1,7 @@
+<p align="center">
+  <a href="https://nuketools.eu"><img src="img/logo.webp" alt="NukeTools logo" width="140" height="140"></a>
+</p>
+
 # EGT-Plot
 
 Interactive pages to compare multigroup neutron energy group structures (EGT) used in reactor physics, shielding and
@@ -36,4 +40,5 @@ Made with the help of Claude, an AI model by Anthropic. I edited and modified th
 and usable, and I checked the content against the sources.
 
 ## Licence
-Code: MIT (`LICENSE.txt`). Text and figures: CC BY 4.0. Third-party material is excluded, see `NOTICE.txt`.
+Code: MIT (`LICENSE.txt`). Text and figures: CC BY 4.0. The logo and the name NukeTools: all rights
+reserved. Third-party material is excluded, see `NOTICE.txt`.
