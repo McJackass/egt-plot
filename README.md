@@ -8,7 +8,7 @@ Interactive pages to compare multigroup neutron energy group structures (EGT) us
 activation codes: 81 structures, from 2 to 2082 groups. Part of [NukeTools](https://nuketools.eu).
 
 - **EGT-Plot** (`index.html`): edges of the chosen structures, groups per decade, and 11 sample neutron spectra on the
-  same energy axis.
+  same energy axis. You can load your own group structure or spectrum from a CSV file; it stays in your browser.
 - **Family tree** (`kinship.html`): which structure can be summed exactly from which finer one.
 - **Theory** (`theory.html`): what a group structure is, collapsing, statistical noise per group.
 - **Sources** (`sources.html`): where every structure and spectrum comes from, and how it was checked.

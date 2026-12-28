@@ -26,9 +26,11 @@
       ><select id="preset" aria-label="Preset selection">
         <option value="" hidden>Custom selection</option>
       </select>
+      <button id="loadgroup" type="button">Load Custom Group</button>
     </div>
     <div id="selection"></div>
     <div id="spectra"></div>
+    <p class="hint" id="ownnote" role="status"></p>
 
     <p class="hint">
       Mouse wheel zooms the energy axis, drag moves along the energy axis (the zoom button in the plot toolbar makes
@@ -38,13 +40,43 @@
     <div id="empty" hidden>Nothing selected. Tick one or more structures or spectra above.</div>
     <div id="plotbox">
       <div id="plot"></div>
-      <!-- lies over the figure, just above the spectra panel; draw() sets its height -->
-      <select id="yscale" aria-label="Spectrum scale">
-        <option value="abs">Spectra: flux per unit lethargy [1/cm²s]</option>
-        <option value="bin">Spectra: flux per bin [1/cm²s]</option>
-        <option value="shape">Spectra: normalised, total = 1</option>
-      </select>
+      <!-- lies over the figure, just above the spectra panel; placeScale() sets its height. Without spectra: below the plot -->
+      <div id="specbar">
+        <select id="yscale" aria-label="Spectrum scale">
+          <option value="abs">Spectra: flux per unit lethargy [1/cm²s]</option>
+          <option value="bin">Spectra: flux per bin [1/cm²s]</option>
+          <option value="shape">Spectra: normalised, total = 1</option>
+        </select>
+        <button id="loadspec" type="button">Load Custom Spectra</button>
+      </div>
     </div>
+
+    <dialog id="owndlg" aria-labelledby="owntitle">
+      <form id="ownform" method="dialog">
+        <h2 id="owntitle"></h2>
+        <label
+          >Energy unit
+          <select id="ownunit">
+            <option>eV</option>
+            <option>keV</option>
+            <option>MeV</option>
+          </select></label
+        >
+        <label id="ownvalues"
+          >Values are
+          <select id="ownquantity">
+            <option value="bin">flux per bin</option>
+            <option value="lethargy">flux per unit lethargy</option>
+            <option value="energy">flux per energy unit</option>
+          </select></label
+        >
+        <label
+          >CSV file, loads when chosen <input id="ownfile" type="file" accept=".csv,.txt,text/csv,text/plain"
+        /></label>
+        <p id="ownerror" role="alert"></p>
+        <div class="buttons"><button>Cancel</button><a id="ownhelp" href="#own-guide">How it works</a></div>
+      </form>
+    </dialog>
 
     <section class="text">
       <h2>How many groups are enough?</h2>
@@ -303,6 +335,47 @@
         Rule of thumb: run it again with a finer structure. If the result you care about does not move by more than you
         can live with, the coarser one is good enough.
       </p>
+
+      <h2 id="own-guide">Load Custom Group/Spectra</h2>
+      <p>Plot your own group structure or spectrum next to the built-in ones:</p>
+      <ol>
+        <li>Prepare a CSV file like one of the examples below. Write 10000, not 10,000 or 10.000.</li>
+        <li>
+          Press <strong>Load Custom Group</strong> (top of the page) or <strong>Load Custom Spectra</strong> (at the
+          plot), choose the units and then the file.
+        </li>
+        <li>
+          Your data is ticked and drawn at once. A new spectrum is shown normalised; the menu above the spectra changes
+          the scale.
+        </li>
+      </ol>
+      <div class="examples">
+        <div>
+          <h3>Group</h3>
+          <pre>
+edge
+0
+0.625
+1e5
+2e7</pre>
+          <p>One edge per row, ascending or descending.</p>
+          <button id="exgroup" type="button">Example group (CSV)</button>
+        </div>
+        <div>
+          <h3>Spectrum</h3>
+          <pre>
+lower edge,value
+1e-5,0.2
+0.625,0.5
+1e5,0.3
+2e7,</pre>
+          <p>
+            Lower (not upper) edge and value of each bin, ascending. The last row is only the top edge, without a value.
+          </p>
+          <button id="exspec" type="button">Example spectrum (CSV)</button>
+        </div>
+      </div>
+      <p>Your file stays in your browser and is gone when you close the tab. It is not uploaded.</p>
     </section>
 
     <footer>
@@ -342,8 +415,9 @@
         $('selection').append(h('fieldset', null, h('legend', { textContent: FAMILIES[f] }), items));
       });
       const SPEC_DEFAULT = ['PWR assembly', 'MSFR core'];
-      const SPEC = SPECTRA.map((g) => ({
+      const SPEC = SPECTRA.map((g, i) => ({
         g,
+        id: `s${i}`,
         box: h('input', { type: 'checkbox', checked: SPEC_DEFAULT.includes(g.name), onchange: () => draw() }),
       }));
       $('spectra').append(
@@ -358,9 +432,10 @@
           ),
         ),
       );
+      // presets leave own structures as they are
       function setSel(names) {
         ORDER.forEach((o) => {
-          boxes[o.gi].checked = names.includes(o.g.name);
+          if (!o.own) boxes[o.gi].checked = names.includes(o.g.name);
         });
         draw();
       }
@@ -371,12 +446,150 @@
         SPEC.forEach((o) => {
           o.box.checked = false;
         });
-        setSel([]);
+        ORDER.forEach((o) => {
+          boxes[o.gi].checked = false;
+        });
+        draw();
       };
       Object.keys(PRESETS).forEach((k) => $('preset').append(h('option', { value: k, textContent: k })));
       $('preset').onchange = () => {
         if ($('preset').value) setSel(PRESETS[$('preset').value]);
       };
+
+      // ---- own structures and spectra from a CSV file: read in the browser, kept until the tab closes
+      const OWN = []; // { kind, o }, o as in ORDER or SPEC
+      const ownBox = {};
+      [
+        ['group', 'selection', 'Custom groups'],
+        ['spectrum', 'spectra', 'Custom spectra'],
+      ].forEach(([kind, parent, title]) => {
+        const items = h('div', { className: 'items' });
+        const set = h('fieldset', { className: 'own', hidden: true }, h('legend', { textContent: title }), items);
+        ownBox[kind] = { set, items };
+        $(parent).append(set);
+      });
+      const names = () => [...ORDER, ...SPEC].map((o) => o.g.name);
+      const raw = ({ name, edges, n, phi, flux }) => ({ name, edges, n, phi, flux }); // the fields that are stored
+      function saveOwn() {
+        let msg = '';
+        try {
+          sessionStorage.setItem('egt-own', JSON.stringify(OWN.map(({ kind, o }) => ({ kind, g: raw(o.g) }))));
+        } catch (e) {
+          try {
+            sessionStorage.removeItem('egt-own'); // else an older state would come back
+          } catch (e) {
+            /* storage blocked */
+          }
+          msg = 'The browser could not store your data. It will be lost when you reload or leave this page.';
+        }
+        $('ownnote').textContent = msg;
+      }
+      let ownId = 0;
+      function addOwn(kind, g) {
+        const id = `own-${ownId++}`,
+          group = kind === 'group',
+          list = group ? ORDER : SPEC,
+          { set, items } = ownBox[kind];
+        const box = h('input', { type: 'checkbox', checked: true });
+        box.onchange = () => {
+          if (group) $('preset').value = '';
+          draw();
+        };
+        if (group) {
+          g.use = `Own structure with ${g.n} group${g.n === 1 ? '' : 's'}`;
+          boxes[id] = box;
+        }
+        const o = group ? { g, gi: id, own: true } : { g, id, box, own: true };
+        const entry = { kind, o };
+        const title = `${g.name}. ${group ? g.use : `Own spectrum with ${g.phi.length} bin${g.phi.length === 1 ? '' : 's'}`}`;
+        const del = h('button', { type: 'button', textContent: '×', title: 'Remove' });
+        del.setAttribute('aria-label', `Remove ${g.name}`);
+        const item = h('div', null, h('label', { title }, box, ' ' + g.name), del);
+        del.onclick = () => {
+          OWN.splice(OWN.indexOf(entry), 1);
+          list.splice(list.indexOf(o), 1);
+          if (group) delete boxes[id];
+          item.remove();
+          set.hidden = !items.children.length;
+          saveOwn();
+          draw();
+          $(group ? 'loadgroup' : 'loadspec').focus({ preventScroll: true });
+        };
+        OWN.push(entry);
+        list.push(o);
+        items.append(item);
+        set.hidden = false;
+        return o;
+      }
+
+      let ownKind = 'group',
+        ownRun = 0; // a read that ends after the dialog was closed no longer matches
+      function openOwn(kind) {
+        ownKind = kind;
+        $('ownform').reset();
+        $('owntitle').textContent = kind === 'group' ? 'Load Custom Group' : 'Load Custom Spectra';
+        $('ownvalues').hidden = kind === 'group';
+        const full = OWN.length >= OWN_MAX.items;
+        $('ownfile').disabled = full;
+        $('ownerror').textContent = full
+          ? `${OWN_MAX.items} files are loaded, the most possible. Remove one first.`
+          : '';
+        $('owndlg').showModal();
+      }
+      $('loadgroup').onclick = () => openOwn('group');
+      $('loadspec').onclick = () => openOwn('spectrum');
+      $('ownhelp').onclick = () => $('owndlg').close();
+      $('owndlg').onclose = () => {
+        ownRun++;
+      };
+      $('ownfile').onchange = async () => {
+        const file = $('ownfile').files[0],
+          kind = ownKind,
+          opt = { kind, unit: $('ownunit').value, quantity: $('ownquantity').value },
+          run = ++ownRun;
+        if (!file) return;
+        $('ownfile').value = ''; // so the same file can be chosen again
+        $('ownerror').textContent = '';
+        try {
+          if (file.size > OWN_MAX.bytes) throw new Error(`The file is larger than ${OWN_MAX.bytes / 1e6} MB.`);
+          const text = await file.text().catch(() => {
+            throw new Error('The file could not be read.');
+          });
+          if (run !== ownRun) return;
+          addOwn(kind, { name: ownName(file.name, names()), ...parseOwn(text, opt) });
+        } catch (e) {
+          if (run === ownRun) $('ownerror').textContent = `${file.name}: ${e.message}`;
+          return;
+        }
+        if (kind === 'group') $('preset').value = '';
+        else $('yscale').value = 'shape'; // own values may be many decades away from the samples
+        $('owndlg').close();
+        saveOwn();
+        draw();
+      };
+
+      // example files, made from the data of this page
+      function download(name, text) {
+        const a = h('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/csv' })), download: name });
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      }
+      $('exgroup').onclick = () =>
+        download(
+          'example-group.csv',
+          toCsv(
+            GROUPS.find((g) => g.name === 'CASMO4-70'),
+            'group',
+          ),
+        );
+      $('exspec').onclick = () =>
+        download(
+          'example-spectrum.csv',
+          toCsv(
+            SPECTRA.find((g) => g.name === 'PWR assembly'),
+            'spectrum',
+          ),
+        );
 
       // ---- hover texts
       function edgeTips(g) {
@@ -397,14 +610,18 @@
       // spectrum scales: y axis title and the value drawn for bin i
       const lethargy = (g, i) => Math.log(g.edges[i + 1] / g.edges[i]);
       const SCALE = {
-        abs: { title: 'Flux per unit lethargy [1/cm²s]', y: (g, i) => g.phi[i] * g.flux },
-        bin: { title: 'Flux per energy bin [1/cm²s]', y: (g, i) => g.phi[i] * g.flux * lethargy(g, i) },
+        abs: { title: 'Flux per unit lethargy', unit: '1/cm²s', y: (g, i) => g.phi[i] * g.flux },
+        bin: { title: 'Flux per energy bin', unit: '1/cm²s', y: (g, i) => g.phi[i] * g.flux * lethargy(g, i) },
         shape: { title: 'Normalised flux per unit lethargy (total = 1)', y: (g, i) => g.phi[i] },
       };
-      function specTips(g, sc) {
+      // the unit of an own spectrum is not known
+      const FILE_UNIT = 'units of the file';
+      const scaleTitle = (sc, unit) => (sc.unit ? `${sc.title} [${unit}]` : sc.title);
+      function specTips({ g, own }, sc) {
+        const title = scaleTitle(sc, own ? FILE_UNIT : sc.unit);
         return g.phi.map(
           (_, i) =>
-            `<b>${g.name}</b><br>${fmt(g.edges[i])} to ${fmt(g.edges[i + 1])} eV<br>${sc.title}: ${sc === SCALE.shape ? sc.y(g, i).toPrecision(3) : sc.y(g, i).toExponential(2)}<br>Relative 1σ: ${(100 * g.err[i]).toPrecision(2)} %`,
+            `<b>${g.name}</b><br>${fmt(g.edges[i])} to ${fmt(g.edges[i + 1])} eV<br>${title}: ${sc === SCALE.shape ? sc.y(g, i).toPrecision(3) : sc.y(g, i).toExponential(2)}${g.err ? `<br>Relative 1σ: ${(100 * g.err[i]).toPrecision(2)} %` : ''}`,
         );
       }
 
@@ -440,12 +657,19 @@
           o.sym = SYM[i % 6];
         });
       }
-      // the menu of the spectrum scale lies just above the spectra panel
+      // extra height of the menu and button above the spectra panel when they need two lines (narrow screens)
+      const barExtra = () =>
+        $('yscale').hidden ? 0 : Math.max(0, $('specbar').offsetHeight - $('yscale').offsetHeight);
+      let barRoom = 0; // extra height reserved in the last drawing
+      window.addEventListener('resize', () => {
+        if (barExtra() !== barRoom) draw();
+      });
+      // the menu of the spectrum scale and the load button lie just above the spectra panel
       function placeScale() {
         const { _size: size, yaxis3 } = $('plot')._fullLayout;
         if (!yaxis3) return;
         const alone = yaxis3.domain[1] === 1; // then it goes above the energy labels
-        $('yscale').style.top = `${size.t + size.h * (1 - yaxis3.domain[1]) - px(alone ? 54 : 48)}px`;
+        $('specbar').style.top = `${size.t + size.h * (1 - yaxis3.domain[1]) - px(alone ? 54 : 48) - barRoom}px`;
       }
 
       function draw() {
@@ -473,6 +697,8 @@
         $('empty').hidden = k + ns > 0;
         plot.hidden = k + ns === 0;
         $('yscale').hidden = !ns; // only for the spectra
+        $('specbar').classList.toggle('over', ns > 0); // else in the page flow, below the plot
+        barRoom = barExtra();
         if (!(k + ns)) {
           Plotly.purge(plot);
           return;
@@ -556,11 +782,11 @@
         spec.forEach((o) => {
           const g = o.g,
             val = g.phi.map((_, i) => sc.y(g, i));
-          peaks.push(Math.log10(Math.max(...val)));
+          peaks.push(Math.log10(val.reduce((a, v) => Math.max(a, v), 0)));
           const x = [],
             y = [],
             mt = [],
-            tips = specTips(g, sc);
+            tips = specTips(o, sc);
           val.forEach((v, i) => {
             // horizontal step per bin; empty bins break the line
             const lo = g.edges[i],
@@ -584,7 +810,7 @@
             xaxis: 'x3',
             yaxis: 'y3',
             legend: 'legend2',
-            legendgroup: g.name,
+            legendgroup: o.id,
             line: { color: o.col, dash: o.dash, width: g.phi.length > 2000 ? 1 : 1.4 },
             customdata: mt,
             hovertemplate: '%{customdata}<extra></extra>',
@@ -594,18 +820,19 @@
         // panel heights in px, from the top: edges, groups per decade, (structure legend), spectra
         const W = (plot.clientWidth || 800) - px(110), // without the axis labels on the left
           rows = (n, w) => Math.ceil(n / Math.max(1, Math.floor(W / px(w))));
-        const legRows = rows(k, Math.max(140, ...sel.map((o) => 6.5 * o.g.name.length + 50))), // columns as wide as the longest name
-          specRows = rows(ns, 200);
+        const col = (min, list) => Math.max(min, ...list.map((o) => 6.5 * o.g.name.length + 50)); // as wide as the longest name
+        const legRows = rows(k, col(140, sel)),
+          specRows = rows(ns, col(200, spec));
         const topPx = k ? px(Math.max(34 * k + 10, 140)) : 0,
           botPx = k ? px(300) : 0,
           gap = k ? px(40) : 0;
         const specPx = ns ? px(340) : 0,
-          specGap = k && ns ? px(128 + 22 * legRows) : 0; // axis title, structure legend, menu of the spectrum scale
+          specGap = k && ns ? px(128 + 22 * legRows) + barRoom : 0; // axis title, structure legend, menu of the spectrum scale
         const H = topPx + gap + botPx + specGap + specPx;
         const M = {
           l: px(10),
           r: px(20),
-          t: px(k ? 56 : 88), // spectra alone: room for the menu below the toolbar
+          t: px(k ? 56 : 88) + (k ? 0 : barRoom), // spectra alone: room for the menu below the toolbar
           b: px(60 + 22 * (ns ? specRows : legRows)),
         };
         const yb = specPx + specGap; // bottom of the groups-per-decade panel
@@ -720,7 +947,11 @@
           });
         // absolute scale: five decades below the lowest peak stay visible
         const yr =
-          sc !== SCALE.shape && ns ? [Math.floor(Math.min(...peaks) - 5), Math.ceil(Math.max(...peaks))] : [-6, 0];
+          sc !== SCALE.shape && ns
+            ? [Math.floor(Math.min(...peaks) - 5), Math.ceil(Math.max(...peaks))]
+            : [-6, Math.max(0, Math.ceil(Math.max(...peaks)))];
+        const nOwn = spec.filter((o) => o.own).length,
+          yUnit = !nOwn ? sc.unit : nOwn === ns ? FILE_UNIT : `${sc.unit} or as in file`;
         if (ns)
           Object.assign(layout, {
             legend2: {
@@ -745,9 +976,9 @@
               anchor: 'x3',
               range: yr,
               fixedrange: true,
-              dtick: yr[1] - yr[0] > 10 ? 2 : 1,
+              dtick: Math.ceil((yr[1] - yr[0]) / 10),
               exponentformat: 'power',
-              title: { text: sc.title },
+              title: { text: scaleTitle(sc, yUnit) },
               gridcolor: th.grid,
               zeroline: false,
               automargin: true,
@@ -772,13 +1003,29 @@
         placeScale();
       }
 
+      // own data first, so that its ticks can be restored too; anything that fails the check is left out
+      try {
+        JSON.parse(sessionStorage.getItem('egt-own'))
+          ?.slice(0, OWN_MAX.items)
+          .forEach((e) => {
+            const g = e?.g && raw(e.g);
+            if (['group', 'spectrum'].includes(e?.kind) && checkOwn(g, e.kind) && !names().includes(g.name))
+              addOwn(e.kind, g);
+          });
+      } catch (e) {
+        /* storage blocked or damaged */
+      }
       let kept = null;
       try {
         kept = JSON.parse(sessionStorage.getItem('egt-selection'));
       } catch (e) {
         /* storage blocked */
       }
+      if (!Array.isArray(kept?.sel) || !Array.isArray(kept.spec) || !Object.hasOwn(SCALE, kept.scale)) kept = null;
       if (kept) {
+        ORDER.forEach((o) => {
+          boxes[o.gi].checked = kept.sel.includes(o.g.name);
+        });
         SPEC.forEach((o) => {
           o.box.checked = kept.spec.includes(o.g.name);
         });
