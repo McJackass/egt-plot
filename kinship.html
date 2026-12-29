@@ -32,7 +32,8 @@
       Each tree grows upwards from its finest structure, as in Figure 3 of Di Filippo et al.: a line joins a structure
       to the finer structure below it that it can be summed from. Structures without parent or child are in the last
       row. The symbol before each name gives the family; the style of the short line into each box gives the kind of
-      match. Hover on a box or on the line just below it for details.
+      match. <span class="mouse">Hover on a box or on the line just below it for details.</span>
+      <span class="touch">Tap a box or the line just below it for details, swipe sideways to see the rest.</span>
     </p>
     <div id="plot"></div>
     <p class="hint">
@@ -166,13 +167,12 @@
       const PAL = ['#0072B2', '#E69F00', '#000000', '#CC79A7', '#56B4E9', '#D55E00']; // Okabe-Ito, no green, no yellow (unreadable as text on white)
       const SYM = ['circle', 'square', 'diamond', 'cross', 'x', 'triangle-up', 'triangle-down', 'star', 'hexagon'];
       const GLYPH = ['●', '■', '◆', '✚', '✖', '▲', '▼', '★', '⬢']; // same shapes as SYM, drawn in the boxes
-      const COL_PX = px(122),
-        ROW_PX = px(58); // size of one column and one row of the tree [px]
       const BAR = 0.3; // height of the bar joining the children of a parent, in rows above the parent
       const LANE = -0.8; // x of the lane on the left that carries links between trees (l.cross): ECCO-1968 to LANL-70
       $('theme').addEventListener('click', () => draw()); // after the switch in page.js
       $('extra').checked = false; // browsers may restore an old choice
       $('extra').onchange = () => draw();
+      [TOUCH, PHONE].forEach((m) => m.addEventListener('change', () => draw()));
 
       const eV = (v) => (v >= 1e6 ? fmt(v / 1e6) + ' MeV' : v >= 1e3 ? fmt(v / 1e3) + ' keV' : fmt(v) + ' eV');
       const { nodes, links } = kinship(kinGroups(GROUPS));
@@ -202,6 +202,9 @@
       };
 
       function draw() {
+        const tpx = (v) => px(v) * (PHONE.matches ? 0.88 : 1), // the tree is wide: on phones smaller than the text
+          COL_PX = tpx(122),
+          ROW_PX = tpx(58); // size of one column and one row of the tree [px]
         const th = isDark()
           ? { fg: '#e6e6e6', bg: '#121212', line: '#aaa', faint: '#666', ghost: '#3a3a3a' }
           : { fg: '#1a1a1a', bg: '#fff', line: '#555', faint: '#aaa', ghost: '#d9d9d9' };
@@ -281,7 +284,7 @@
                   ? (l.parent.y + l.child.y) / 2
                   : (l.parent.y + bar(l)) / 2,
           ),
-          marker: { size: px(12), opacity: 0, color: th.line },
+          marker: { size: tpx(12), opacity: 0, color: th.line },
           customdata: show.map(
             (l) =>
               `<b>${l.child.name}</b> from <b>${l.parent.name}</b><br>${describe(l)}${l.fromFigure ? '<br>Link from Di Filippo et al., Fig. 3, not computed here' : ''}`,
@@ -299,7 +302,7 @@
               name: FAMILIES[f],
               x: [null],
               y: [null],
-              marker: { color: colour(i), symbol: SYM[i % SYM.length], size: px(9) },
+              marker: { color: colour(i), symbol: SYM[i % SYM.length], size: tpx(9) },
             });
         });
         if (nodes.some((o) => o.ghost))
@@ -309,7 +312,7 @@
             name: 'Grey box: no data available',
             x: [null],
             y: [null],
-            marker: { color: th.ghost, symbol: 'square', size: px(11), line: { color: th.fg, width: 1 } },
+            marker: { color: th.ghost, symbol: 'square', size: tpx(11), line: { color: th.fg, width: 1 } },
           });
         const rel = (o) => {
           const up = links.filter((l) => l.child === o).map((l) => l.parent.name),
@@ -328,12 +331,12 @@
             xref: 'x',
             yref: 'y',
             showarrow: false,
-            font: { size: px(12), color: th.fg },
+            font: { size: tpx(12), color: th.fg },
             bgcolor: o.ghost ? th.ghost : th.bg,
             bordercolor: th.fg,
             borderwidth: 1,
-            borderpad: px(3),
-            text: `<span style="color:${colour(i)};font-size:${px(15)}px">${GLYPH[i % GLYPH.length]}</span> ${o.name.replace(' (', '<br>(')}`, // long names on two lines
+            borderpad: tpx(3),
+            text: `<span style="color:${colour(i)};font-size:${tpx(15)}px">${GLYPH[i % GLYPH.length]}</span> ${o.name.replace(' (', '<br>(')}`, // long names on two lines
             hovertext: `<b>${o.name}</b>, ${o.n} groups<br>${FAMILIES[o.members[0].family]}${o.ghost ? '<br>Grey box: ' + o.ghost : ''}${rel(o)}`,
           };
         });
@@ -355,11 +358,11 @@
           arrowwidth: 1.4,
           arrowcolor: th.line,
         });
-        const tip = (o) => (o.name.includes(' (') ? px(21) : px(14.25)) / ROW_PX,
-          half = (o) => px(o.name.length * 6.7 + 26) / 2 / COL_PX;
+        const tip = (o) => (o.name.includes(' (') ? tpx(21) : tpx(14.25)) / ROW_PX,
+          half = (o) => tpx(o.name.length * 6.7 + 26) / 2 / COL_PX;
         const heads = show
           .filter((l) => l.main)
-          .map((l) => head(l.child.x, l.child.y + tip(l.child), l.child.x, l.child.y + tip(l.child) + px(6) / ROW_PX));
+          .map((l) => head(l.child.x, l.child.y + tip(l.child), l.child.x, l.child.y + tip(l.child) + tpx(6) / ROW_PX));
         show
           .filter((l) => l.cross)
           .forEach((l) => {
@@ -417,11 +420,11 @@
               e.length > 1 ? 'Added edges at:' : 'Added edge at:',
               ...(onroute(l) ? [e.map(MeV).join(' / ') + ' MeV'] : e.map((v) => MeV(v) + ' MeV')),
             ].join('<br>'), // on the line: two lines, to keep clear of the line into the child
-            font: { size: px(12), color: RED },
+            font: { size: tpx(12), color: RED },
             bgcolor: th.bg,
             bordercolor: RED,
             borderwidth: 1,
-            borderpad: px(3),
+            borderpad: tpx(3),
           };
         });
         const cols = Math.max(...nodes.map((o) => o.x), ...noteBoxes.map((a) => a.x + 0.5)) + 1,
@@ -435,20 +438,20 @@
             yref: 'y',
             xanchor: 'left',
             showarrow: false,
-            font: { size: px(13), color: th.fg },
+            font: { size: tpx(13), color: th.fg },
             text: 'No parent or child in this collection:',
           });
         Plotly.react(
           $('plot'),
           data,
           {
-            width: COL_PX * (cols + 0.4) + px(40),
-            height: ROW_PX * rows + px(130),
-            margin: { l: px(20), r: px(20), t: px(10), b: px(120) },
+            width: COL_PX * (cols + 0.4) + tpx(40),
+            height: ROW_PX * rows + tpx(130),
+            margin: { l: tpx(20), r: tpx(20), t: tpx(10), b: tpx(120) },
             hovermode: 'closest',
             hoverdistance: 20,
-            dragmode: 'zoom',
-            font: { family: 'system-ui, Helvetica, Arial, sans-serif', size: px(12), color: th.fg },
+            dragmode: TOUCH.matches ? false : 'pan', // false: the finger scrolls the page and the tree
+            font: { family: 'system-ui, Helvetica, Arial, sans-serif', size: tpx(12), color: th.fg },
             paper_bgcolor: th.bg,
             plot_bgcolor: th.bg,
             hoverlabel: { bgcolor: th.bg, bordercolor: th.fg, font: { size: px(13), color: th.fg }, align: 'left' },
@@ -458,15 +461,24 @@
               x: 0,
               y: 0,
               yanchor: 'top',
-              font: { size: px(13) },
+              font: { size: tpx(13) },
               itemclick: false,
               itemdoubleclick: false,
             }, // key only: clicks would hide lines but not their boxes or arrows
             xaxis: { visible: false, range: [show.some((l) => l.cross) ? LANE - 0.2 : -0.6, cols - 0.4] },
             yaxis: { visible: false, range: [rows - 0.5, -0.5] }, // reversed: row 0 on top
           },
-          { displaylogo: false, displayModeBar: true, modeBarButtonsToRemove: ['select2d', 'lasso2d', 'autoScale2d'] },
-        ); // drag a box to zoom, double-click to reset; no scroll zoom, it would trap the page scroll
+          {
+            displaylogo: false,
+            displayModeBar: true,
+            modeBarButtonsToRemove: [
+              'select2d',
+              'lasso2d',
+              'autoScale2d',
+              ...(TOUCH.matches ? ['zoom2d', 'pan2d', 'zoomIn2d', 'zoomOut2d', 'resetScale2d'] : []),
+            ],
+          },
+        ); // drag to move, zoom with the toolbar, double-click to reset; no scroll zoom, it would trap the page scroll
       }
       draw();
 

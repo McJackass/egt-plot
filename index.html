@@ -28,26 +28,36 @@
       </select>
       <button id="loadgroup" type="button">Load Custom Group</button>
     </div>
-    <div id="selection"></div>
-    <div id="spectra"></div>
+    <details id="choose" open>
+      <summary>Choose structures and spectra (<span id="nsel">0</span> selected)</summary>
+      <div id="selection"></div>
+      <div id="spectra"></div>
+    </details>
     <p class="hint" id="ownnote" role="status"></p>
 
-    <p class="hint">
+    <p class="hint touch">
+      Tap an edge to see its value and group, or a spectrum to see the bin and its flux. To move along the energy axis,
+      switch on "Move graph", then drag; + and &minus; in the plot toolbar zoom, the house resets to the full range.
+    </p>
+    <p class="hint mouse">
       Mouse wheel zooms the energy axis, drag moves along the energy axis (the zoom button in the plot toolbar makes
       drag draw a zoom box), double click resets to the full range, hover on an edge shows its value and group, hover on
       a spectrum shows the bin and its flux. The vertical axes never zoom.
     </p>
     <div id="empty" hidden>Nothing selected. Tick one or more structures or spectra above.</div>
-    <div id="plotbox">
-      <div id="plot"></div>
-      <!-- lies over the figure, just above the spectra panel; placeScale() sets its height. Without spectra: below the plot -->
-      <div id="specbar">
-        <select id="yscale" aria-label="Spectrum scale">
-          <option value="abs">Spectra: flux per unit lethargy [1/cm²s]</option>
-          <option value="bin">Spectra: flux per bin [1/cm²s]</option>
-          <option value="shape">Spectra: normalised, total = 1</option>
-        </select>
-        <button id="loadspec" type="button">Load Custom Spectra</button>
+    <div>
+      <div id="movebar" class="touch"><button id="move" type="button" aria-pressed="false">Move graph</button></div>
+      <div id="plotbox">
+        <div id="plot"></div>
+        <!-- lies over the figure, just above the spectra panel; placeScale() sets its height. Without spectra: below the plot -->
+        <div id="specbar">
+          <select id="yscale" aria-label="Spectrum scale">
+            <option value="abs">Spectra: flux per unit lethargy [1/cm²s]</option>
+            <option value="bin">Spectra: flux per bin [1/cm²s]</option>
+            <option value="shape">Spectra: normalised, total = 1</option>
+          </select>
+          <button id="loadspec" type="button">Load Custom Spectra</button>
+        </div>
       </div>
     </div>
 
@@ -397,6 +407,21 @@ lower edge,value
         XRANGE = [-5, 9];
       $('theme').addEventListener('click', () => draw()); // after the switch in page.js
 
+      // ---- fingers and phones
+      let moving = false; // touch: the finger moves the graph instead of the page
+      $('move').onclick = () => {
+        moving = !moving;
+        $('move').setAttribute('aria-pressed', moving);
+        $('move').textContent = moving ? 'Move graph: on (tap to scroll the page again)' : 'Move graph';
+        draw();
+      };
+      const fold = () => {
+        $('choose').open = !PHONE.matches;
+      };
+      fold();
+      PHONE.addEventListener('change', fold);
+      [TOUCH, PHONE].forEach((m) => m.addEventListener('change', () => draw()));
+
       const ORDER = familyOrder(FAMILIES, GROUPS);
 
       // ---- selection widgets
@@ -694,7 +719,9 @@ lower edge,value
         const k = sel.length,
           ns = spec.length,
           plot = $('plot');
+        $('nsel').textContent = k + ns;
         $('empty').hidden = k + ns > 0;
+        $('movebar').hidden = k + ns === 0;
         plot.hidden = k + ns === 0;
         $('yscale').hidden = !ns; // only for the spectra
         $('specbar').classList.toggle('over', ns > 0); // else in the page flow, below the plot
@@ -824,9 +851,9 @@ lower edge,value
         const legRows = rows(k, col(140, sel)),
           specRows = rows(ns, col(200, spec));
         const topPx = k ? px(Math.max(34 * k + 10, 140)) : 0,
-          botPx = k ? px(300) : 0,
+          botPx = k ? px(PHONE.matches ? 220 : 300) : 0,
           gap = k ? px(40) : 0;
-        const specPx = ns ? px(340) : 0,
+        const specPx = ns ? px(PHONE.matches ? 250 : 340) : 0,
           specGap = k && ns ? px(128 + 22 * legRows) + barRoom : 0; // axis title, structure legend, menu of the spectrum scale
         const H = topPx + gap + botPx + specGap + specPx;
         const M = {
@@ -893,7 +920,7 @@ lower edge,value
           showlegend: true,
           hovermode: 'closest',
           hoverdistance: 40,
-          dragmode: 'pan',
+          dragmode: TOUCH.matches && !moving ? false : 'pan', // false: the finger scrolls the page
           font: { family: 'system-ui, Helvetica, Arial, sans-serif', size: px(12), color: th.fg },
           paper_bgcolor: th.bg,
           plot_bgcolor: th.bg,
@@ -995,6 +1022,7 @@ lower edge,value
             'autoScale2d',
             'hoverClosestCartesian',
             'hoverCompareCartesian',
+            ...(TOUCH.matches ? ['zoom2d', 'pan2d'] : []), // the "Move graph" button does this
           ],
         });
         // after every drawing, also on a new window width: Plotly may shift the panels to fit the legends

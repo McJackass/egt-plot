@@ -1,8 +1,13 @@
 /* Everything is sized in rem, so this one line sets the scale of the pages; px() in page.js does the same for the plots.
-   Phones and small windows keep the full size. */
+   Tablets and small windows keep the full size, phones (upright or sideways, PHONE in page.js) get a smaller one. */
 @media (min-width: 900px) {
   html {
     font-size: 90%;
+  }
+}
+@media (max-width: 600px), (pointer: coarse) and (max-height: 500px) {
+  html {
+    font-size: 85%;
   }
 }
 :root {
@@ -298,6 +303,67 @@ td.num {
 }
 a {
   color: var(--link);
+}
+/* list of structures and spectra: folds on phones only, elsewhere always open and without its heading */
+#choose > summary {
+  display: none;
+}
+/* texts and controls for fingers (TOUCH in page.js) or for the mouse */
+.touch {
+  display: none;
+}
+@media (pointer: coarse) {
+  .touch {
+    display: revert;
+  }
+  .mouse {
+    display: none;
+  }
+}
+#movebar[hidden] {
+  display: none;
+}
+#movebar {
+  padding: 0.25rem 0;
+}
+#move[aria-pressed='true'] {
+  background: var(--link);
+  border-color: var(--link);
+  color: var(--bg);
+}
+/* while the finger moves the graph, the button to switch that off stays in sight */
+#movebar:has([aria-pressed='true']) {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg);
+}
+@media (max-width: 600px), (pointer: coarse) and (max-height: 500px) {
+  #choose > summary {
+    display: list-item;
+    padding: 0.5rem 0;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  select,
+  dialog input[type='file'] {
+    font-size: 16px; /* iPhones zoom in on fields with smaller text */
+  }
+  p.hint {
+    font-size: 0.9rem;
+  }
+  .items label {
+    font-size: 0.95rem;
+    padding: 0.25rem 0;
+  }
+  .items {
+    column-width: 9.5em;
+  }
+  input[type='checkbox'] {
+    width: 1.1rem;
+    height: 1.1rem;
+    vertical-align: middle;
+  }
 }
 footer {
   margin-top: 3em;

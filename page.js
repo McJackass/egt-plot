@@ -15,6 +15,11 @@ function setTheme(dark) {
 setTheme(isDark()); // theme.js, in <head>, has already chosen the mode
 $('theme').onclick = () => setTheme(!isDark());
 
+// fingers instead of a mouse: a drag on a plot must scroll the page, or visitors cannot get past the plot
+const TOUCH = matchMedia('(pointer: coarse)');
+// phone, upright or sideways: smaller sizes; same condition as in page.css
+const PHONE = matchMedia('(max-width: 600px), (pointer: coarse) and (max-height: 500px)');
+
 // plot sizes follow the text size of the page (html font-size in page.css), as rem does
 const px = (v) => (v * parseFloat(getComputedStyle(document.documentElement).fontSize)) / 16;
 
