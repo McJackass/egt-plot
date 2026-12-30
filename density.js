@@ -29,6 +29,8 @@ const OWN_LOW = 1e-5, // eV, used in place of a lowest edge of 0
   OWN_TOP = 1e9, // eV
   OWN_FLUX = 1e200; // keeps every later product finite
 const OWN_NAME = /^[A-Za-z0-9 ._+()-]{1,24}$/;
+// edges start at 1e-5 eV, the first decade of the plot; the tolerance is for 9.999999999999999e-6 in built-in sets
+const ownTooLow = (e) => e > 0 && e < OWN_LOW * (1 - 1e-9);
 const lnWidth = (edges, i) => Math.log(edges[i + 1] / edges[i]);
 
 // strict number, or NaN. The unit goes into the exponent, so 0.1 MeV is exactly 1e5 eV.
@@ -110,6 +112,7 @@ function parseOwn(text, { kind, unit, quantity }) {
     const e = ownNumber(cells[0], shift);
     if (Number.isNaN(e)) fail(no, 'the energy is not a number.');
     if (e < 0 || e > OWN_TOP) fail(no, 'the energy is outside 0 to 1e9 eV. Check the energy unit.');
+    if (ownTooLow(e)) fail(no, 'the edge is below 1e-5 eV. Only 0 is allowed there. Check the energy unit.');
     if (i) {
       const last = edges[i - 1];
       if (group && i === 1) down = e < last;
@@ -139,7 +142,6 @@ function parseOwn(text, { kind, unit, quantity }) {
   const bins = [];
   for (let i = 0; i < n; i++) {
     const u = lnWidth(edges, i);
-    if (!(u > 0 && u < Infinity)) fail(lines[i + 1].no, 'the edge is too close to or too far from the one before.');
     const width = { bin: 1, lethargy: u, energy: (edges[i + 1] - edges[i]) / 10 ** shift }[quantity];
     bins.push(vals[i] * width);
     flux += bins[i];
@@ -175,7 +177,7 @@ function checkOwn(entry, kind) {
     for (let i = 0; i <= bins; i++)
       if (!Number.isFinite(edges[i]) || edges[i] < 0 || edges[i] > OWN_TOP || (i && edges[i] <= edges[i - 1]))
         return false;
-    if (edges[0] === 0 && edges[1] <= OWN_LOW) return false;
+    if (edges.some(ownTooLow) || (edges[0] === 0 && edges[1] <= OWN_LOW)) return false;
     if (group) return n === bins;
     if (edges[0] === 0 || !Array.isArray(phi) || phi.length !== bins) return false;
     if (!Number.isFinite(flux) || flux <= 0 || flux >= OWN_FLUX) return false;

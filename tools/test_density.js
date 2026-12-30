@@ -160,7 +160,9 @@ for (const [text, message] of [
   ['1,', /at least 2 rows/],
   ['0,1\n0.00001,1\n1,', /above 1e-5 eV/],
   ['1,1e308\n2,1e308\n3,', /too large/],
-  ['1e-320,1\n1,', /too close to or too far/],
+  ['1e-320,1\n1,', /^Line 1: the edge is below 1e-5 eV/],
+  ['1e-7,1\n1e-5,1\n1,', /^Line 1: the edge is below 1e-5 eV/],
+  ['0,1\n1e-7,1\n1,', /^Line 2: the edge is below 1e-5 eV/],
   ['1\0,\0', /plain text/],
 ])
   bad(spectrum, text, message);
@@ -176,8 +178,13 @@ for (const [text, message] of [
   ['1\n2\nevil', /^Line 3: the energy is not/],
   ['1\n2e10', /^Line 2: .*energy unit/],
   ['0.00001\n0', /above 1e-5 eV/],
+  ['1e-7\n1e-6', /^Line 1: the edge is below 1e-5 eV/],
+  ['1\n9.99e-6', /^Line 2: the edge is below 1e-5 eV/],
+  ['0\n1e-7\n1', /^Line 2: the edge is below 1e-5 eV/],
 ])
   bad(group, text, message);
+bad((t) => group(t, 'MeV'), '1e-12\n1', /below 1e-5 eV/);
+assert.deepStrictEqual(group('1e-11\n1e3', 'MeV').edges, [1e-5, 1e9]); // both limits are allowed
 bad((t) => group(t, 'MeV'), '1\n1001', /^Line 2: .*energy unit/);
 bad((t) => group(t, 'GeV'), '1\n2', /energy unit/);
 bad((t) => spectrum(t, 'other'), '1,2\n2,', /what the values are/);
@@ -241,6 +248,7 @@ for (const edges of [
   [0, null, 2],
   [0, 1, 2e9],
   [0, 1e-6, 2],
+  [1e-7, 1e-6],
 ])
   assert.strictEqual(checkOwn({ ...okG, edges }, 'group'), false, JSON.stringify(edges));
 assert.strictEqual(checkOwn({ name: 'g', edges: count(5001).split('\n').map(Number), n: 5000 }, 'group'), false);
@@ -261,6 +269,9 @@ for (const x of [
 ])
   assert.strictEqual(checkOwn(x, 'spectrum'), false, JSON.stringify(x));
 assert.strictEqual(checkOwn(okG, 'other'), false);
+const lowS = { name: 's', edges: [1e-7, 1e-6], phi: [1 / Math.log(10)], flux: 1 }; // valid but for its low edge
+assert.strictEqual(checkOwn(lowS, 'spectrum'), false);
+assert.strictEqual(checkOwn({ ...lowS, edges: [1e-5, 1e-4] }, 'spectrum'), true);
 const trap = {
   get name() {
     throw new Error('no');

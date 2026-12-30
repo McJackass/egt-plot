@@ -5,7 +5,7 @@
 # EGT-Plot
 
 Interactive pages to compare multigroup neutron energy group structures (EGT) used in reactor physics, shielding and
-activation codes: 81 structures, from 2 to 2082 groups. Part of [NukeTools](https://nuketools.eu).
+activation codes: 80 structures, from 2 to 2082 groups. Part of [NukeTools](https://nuketools.eu).
 
 - **EGT-Plot** (`index.html`): edges of the chosen structures, groups per decade, and 11 sample neutron spectra on the
   same energy axis. You can load your own group structure or spectrum from a CSV file; it stays in your browser.

@@ -3,15 +3,16 @@
 
 Usage: python3 tools/build_groups.py [cache_dir]
 
-Edges are never typed by hand. They come from OpenMC, from the NJOY2016 source
+Edges are never typed by hand. They come from the source file of one OpenMC release, from the NJOY2016 source
 (its own group routine is compiled and run) or from tables in public manuals,
 which are downloaded once into cache_dir (default /tmp/egt_cache).
 Two scanned reports cannot be read reliably by OCR; their tables were compared
 with the edges digit by digit on the page images (argument "pages" of add()).
-Needs: openmc (Python), gfortran, pdftotext, and NJOY2016 in ~/NJOY2016
+Needs: gfortran, pdftotext, and NJOY2016 in ~/NJOY2016
 (or set NJOY_SRC to its src directory).
 """
 
+import ast
 import email
 import email.policy
 import html
@@ -25,13 +26,14 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-import openmc.mgxs
-
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = Path(sys.argv[1] if len(sys.argv) > 1 else "/tmp/egt_cache")
 NJOY_SRC = Path(os.environ.get("NJOY_SRC", Path.home() / "NJOY2016/src"))
 
+OPENMC = "0.16.0"  # release that the OpenMC edges and the preset come from, whatever is installed here
+
 DOCS = {
+    "openmc_mgxs.py": f"https://raw.githubusercontent.com/openmc-dev/openmc/v{OPENMC}/openmc/mgxs/__init__.py",
     "scale.html": "https://scale-manual.ornl.gov/6.3.1/XSLib.html",
     "nureg.pdf": "https://info.ornl.gov/sites/publications/Files/Pub57187.pdf",
     "anl.pdf": "https://publications.anl.gov/anlpubs/2018/10/147840.pdf",
@@ -56,7 +58,7 @@ def fetch():
         if not path.exists():
             req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
             data = urllib.request.urlopen(req, timeout=120).read()
-            assert name.endswith("html") or data[:4] == b"%PDF", f"{url} did not return a PDF"
+            assert not name.endswith("pdf") or data[:4] == b"%PDF", f"{url} did not return a PDF"
             path.write_bytes(data)
         if name.endswith("pdf") and not path.with_suffix(".txt").exists():
             subprocess.run(
@@ -101,6 +103,16 @@ end program
     for line in out.read_text().splitlines():
         i, e = line.split()
         res.setdefault(int(i), []).append(float(f"{float(e):.7g}"))
+    return res
+
+
+def openmc_structures():
+    """{name: ascending edges in eV} from the lines GROUP_STRUCTURES[name] = np.array([...]); read, not executed."""
+    res = {}
+    for node in ast.parse(text("openmc_mgxs.py")).body:
+        if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Subscript):
+            edges = ast.literal_eval(node.value.args[0])
+            res[ast.literal_eval(node.targets[0].slice)] = [float(f"{float(e):.7g}") for e in edges]
     return res
 
 
@@ -309,17 +321,6 @@ def casmo5_586(c70):
     return edges
 
 
-def serpdoc_micro():
-    """Lower edges of the 168 default micro-groups (eV) printed on the Serpent docs page."""
-    f = ROOT / "ref/serpwiki_neu/built-in_energy_group_structures.mhtml"
-    msg = email.message_from_bytes(f.read_bytes(), policy=email.policy.default)
-    page = next(p.get_content() for p in msg.walk() if p.get_content_type() == "text/html")
-    t = html.unescape(re.sub(r"<[^>]+>", " ", page[page.index("Default micro-group structure") :]))
-    rows = re.findall(r"(\d+)\s+(\d\.\d{5}E[+-]\d\d)\s+(\d\.\d{5}E[+-]\d\d)\s+\d\s+\d\s+\d\s", t)
-    assert [int(g) for g, _, _ in rows] == list(range(1, 169)), len(rows)
-    return sorted(float(lo) * 1e6 for _, lo, _ in rows)
-
-
 def differences(ours, other, upper_only=False):
     """Edges that differ by more than 0.01 %, as text."""
     a, b = ours[::-1], other[::-1]
@@ -351,8 +352,8 @@ def largest_difference(a, b):
 # ---------------------------------------------------------------- references
 REFS = {
     "openmc": (
-        "OpenMC, openmc.mgxs.GROUP_STRUCTURES (source code and its literature list)",
-        "https://docs.openmc.org/en/stable/pythonapi/mgxs.html",
+        f"OpenMC {OPENMC}, openmc.mgxs.GROUP_STRUCTURES (source code and its literature list)",
+        f"https://github.com/openmc-dev/openmc/blob/v{OPENMC}/openmc/mgxs/__init__.py",
     ),
     "njoy": (
         "NJOY2016.78, source file src/groupr.f90, subroutine gengpn (IGN options)",
@@ -425,8 +426,7 @@ REFS = {
     ),
     "armi": ("ARMI (TerraPower), source file energyGroups.py, structure ANL703", "https://github.com/terrapower/armi"),
     "serpwiki": (
-        "Serpent Wiki, Category: Energy group structures, 39 pages last edited 29 November 2017 or "
-        "15 April 2020",
+        "Serpent Wiki, Category: Energy group structures, 39 pages last edited 29 November 2017 or 15 April 2020",
         "https://serpent.vtt.fi/mediawiki/index.php/Category:Energy_group_structures",
     ),
     "serpdocs": (
@@ -459,7 +459,7 @@ REFS = {
     ),
     "recon": (
         "Reconstruction made for this tool (AI-assisted: proposed with Gemini, rebuilt with Claude from the "
-        "documented band layout), function casmo5_586 in tools/build_groups.py. Not the Studsvik table",
+        "documented band layout). Not the Studsvik table",
         "",
     ),
     "casmo5": (
@@ -520,7 +520,6 @@ FAMILIES = {
     "general": "General purpose and historical",
     "shield": "Shielding and fusion (VIT, EURLIB)",
     "activation": "Activation and dosimetry (FISPACT, SAND)",
-    "serpent": "Serpent 2 (built-in)",
     "other": "Other",
 }
 
@@ -530,7 +529,7 @@ PRESETS = {}  # selection menu of the page, filled in build()
 
 def build():
     nj, sc, nu, sw, sr = njoy(), scale_tables(), nureg_tables(), serpwiki(), serprepo()
-    omc = {k: [float(f"{float(e):.7g}") for e in v] for k, v in openmc.mgxs.GROUP_STRUCTURES.items()}
+    omc = openmc_structures()
     t14, t15 = fispact_pairs(14, "EAF Cross-section"), fispact_pairs(15, "Table 16: Energy")
     t17, t18 = fispact_pairs(17, "Table 18: Energy"), fispact_pairs(18, "Table 19: Decay")
     heb = [(int(g), float(e)) for g, e in re.findall(rf"^\s*(\d+)\s+\d+\.\d+\s+({NUM})", text("hebert.txt"), re.M)]
@@ -769,6 +768,14 @@ def build():
         note="Lowest edge from the manual (1E-5 eV); OpenMC starts at 0 eV.",
     )
     assert min(e for _, e in sc[8]) == 1e-5
+    add(
+        "SCALE-999",
+        "scale",
+        omc["SCALE-999"],
+        "openmc",
+        [],
+        "Multipurpose activation library of ORIGEN (JEFF-3.0/A)",
+    )
     add(
         "SCALE-28",
         "scale",
@@ -1090,36 +1097,7 @@ def build():
         pages="LA-9303-M, PDF p. 93-96",
     )
 
-    # --- Serpent 2 built-in and repository structures (files from section 4.2.4 of the Serpent docs)
-    top = "Top edge 1000 MeV as in the file; the built-in version ends at 1E37 MeV."
-    add(
-        "SERPENT-2",
-        "serpent",
-        sr["macro2g"],
-        "serpdocs",
-        ["serpdocs"],
-        "Built-in macro-group structure (set nfg 2), Serpent default; file macro2g.inp",
-        note="CASMO4-2 (OpenMC): " + differences(sr["macro2g"], omc["CASMO-2"]) + ". " + top,
-    )
-    micro = sr["micro168g"]
-    assert micro[1:-1] == serpdoc_micro()[1:], "micro168g.inp differs from the docs table"
-    near = lambda e, lst: any(abs(e / x - 1) < 2e-5 for x in lst if x)
-    assert [e for e in micro[1:-1] if not near(e, omc["XMAS-172"])] == [
-        5.5e3,
-        8.21e5,
-    ], "micro168g is not XMAS-172 as described"
-    assert len([e for e in omc["XMAS-172"][1:] if not near(e, micro)]) == 7  # 5 edges above 10 MeV + 2 moved
-    add(
-        "SERPENT-168",
-        "serpent",
-        micro,
-        "serpdocs",
-        ["serpdocs", "serpwiki"],
-        "Default micro-group structure of Serpent 2.2 (set micro); file micro168g.inp",
-        note="XMAS-172 with its five groups above 10 MeV merged into one, 0 eV at the bottom, and 5.53085 keV and 820.85 keV moved to "
-        "5.5 keV and 821 keV (checked here). " + top + " Older versions used a 70-group default "
-        "(Serpent wiki, default multi-group structure).",
-    )
+    # --- Serpent repository structures (files from section 4.2.4 of the Serpent docs)
     for n in (24, 240):
         add(
             f"SFR-{n}",
@@ -1165,8 +1143,6 @@ def build():
             + "; the built-in version ends at 1E37 MeV."
         )
     serp_files = {
-        "micro168g": "SERPENT-168",
-        "macro2g": "SERPENT-2",
         "macro4g": "CASMO4-4",
         "macro8g": "CASMO4-8",
         "sfr240g": "SFR-240",
@@ -1175,7 +1151,8 @@ def build():
         "wms172": "XMAS-172 (ECCO-172)",
         **{f"njoy-ign{k}": v for k, v in ign.items()},
     }
-    assert set(serp_files) == set(sr), set(sr) ^ set(serp_files)
+    # Serpent's built-in 2 and 168 groups are left out on request
+    assert set(serp_files) | {"macro2g", "micro168g"} == set(sr), set(sr) ^ set(serp_files)
     for f, name in (("wms69", "WIMS-69"), ("wms172", "XMAS-172 (ECCO-172)")):
         g = by[name]
         g["refs"] = [*g["refs"], "serpdocs"]
@@ -1238,15 +1215,10 @@ def build():
             "Default selection": ["CASMO4-70", "ANL-116", "TRIPOLI-315"],
             "Serpent 2.2.x built-in groups": [n for n in names if n in serp_files.values()],
             # OpenMC names CASMO-n, XMAS-172 and VITAMIN-J-175; here CASMO4-n, XMAS-172 (ECCO-172) and VIT-J-175
-            "OpenMC 0.16.0 built-in groups": [
-                m
-                for n in openmc.mgxs.GROUP_STRUCTURES
-                for m in [
-                    n.replace("CASMO-", "CASMO4-")
-                    .replace("XMAS-172", "XMAS-172 (ECCO-172)")
-                    .replace("VITAMIN-", "VIT-")
-                ]
-                if m in names
+            f"OpenMC {OPENMC} built-in groups": [
+                n.replace("CASMO-", "CASMO4-").replace("XMAS-172", "XMAS-172 (ECCO-172)").replace("VITAMIN-", "VIT-")
+                for n in omc
+                if n != "VITAMIN-J-42"  # gamma groups: NJOY lists the same edges as igg = 10
             ],
             "CASMO groups": [n for n in names if n.startswith("CASMO")],
             "SCALE groups": [s["name"] for s in out if s["family"] == "scale"],

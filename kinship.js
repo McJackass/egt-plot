@@ -7,9 +7,8 @@ const KIN_MAX_MISS = 4; // "condensation except k edges" is shown up to this k .
 const KIN_MISS_FRAC = 0.05; // ... and only if k is at most this share of the edges of A
 const KIN_ROUNDED = ['LANL-618', 'LANL-30']; // NJOY (groupr.f90) gives these edges to 3 figures: 9120 eV for 9118.82 eV ...
 const KIN_TOL_ROUNDED = 5e-3; // ... so edges match within 0.5 % (largest 3-figure rounding) when one of the pair is in KIN_ROUNDED
-const KIN_SKIP = ['SERPENT-2', 'SERPENT-168']; // left out of the tree on request; still on the EGT-Plot page
-// structures in the tree: not reconstructed (invented edges would give false kinship) and not in KIN_SKIP
-const kinGroups = (groups) => groups.filter((g) => g.status !== 'reconstructed' && !KIN_SKIP.includes(g.name));
+// structures in the tree: not reconstructed (invented edges would give false kinship)
+const kinGroups = (groups) => groups.filter((g) => g.status !== 'reconstructed');
 
 // Structures of Di Filippo et al. (Fig. 3) without real edges in this tool: drawn as grey boxes, their links taken from
 // the figure (not computed). missing = edges of the child not in the parent, as given in the figure [eV].

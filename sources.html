@@ -4,6 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Sources of the energy group structures</title>
+    <meta
+      name="description"
+      content="Where the edges of each neutron energy group structure come from, how they were checked, and the full list of references."
+    />
     <script src="theme.js"></script>
     <link rel="stylesheet" href="page.css" />
   </head>
@@ -60,7 +64,7 @@
         const cite = (k) => h('a', { href: '#ref-' + k, textContent: `[${refNo(k)}]`, title: REFS[k].text });
         ORDER.forEach(({ g }) => {
           const refs = h('td');
-          if (!g.refs.length) refs.append(h('b', { textContent: 'No reference currently found' }));
+          if (!g.refs.length) refs.append('N/A');
           g.refs.forEach((r, i) => {
             if (i) refs.append(' ');
             refs.append(cite(r));
@@ -90,6 +94,10 @@
             textContent:
               'The 14 CASMO structures are named CASMO4-n because Di Filippo et al. (Table 1) list them as CASMO-4 structures, and Rhodes et al. (2006) call the 70-group library the CASMO-4 standard; OpenMC and the Serpent wiki call them CASMO-n without a version. CASMO5-95, 50 and 31 are not included, because no public data gives their edges (only the Studsvik library documentation, which is not public). CASMO5-586 is a reconstruction, not the Studsvik table: do not use it where the real CASMO5 edges matter.',
           }),
+          h('p', {
+            textContent:
+              'OpenMC 0.16.0 has one more structure, VITAMIN-J-42. It is not included, because its 42 groups are the gamma groups of the VITAMIN-J library (igg = 10 in NJOY2016), and this tool shows neutron groups only.',
+          }),
         );
         $('references').append(
           h(
@@ -97,6 +105,7 @@
             { className: 'scroll' },
             h('table', null, h('thead', null, h('tr', null, ...head.map((t) => h('th', { textContent: t })))), body),
           ),
+          h('p', { textContent: 'N/A: No reference currently found.' }),
         );
         $('references').append(
           h('h2', { id: 'sample-spectra', textContent: 'Sample spectra and their sources' }),

@@ -12,7 +12,7 @@ assert.deepStrictEqual(missingEdges([1e-5, 0.62500001, 2e7], [1e-5, 0.625, 2e7])
 const { nodes, links, missing } = kinship(kinGroups(GROUPS));
 kinLayout(nodes, links);
 const by = (n) => nodes.find((o) => o.name === n);
-assert.strictEqual(nodes.length, GROUPS.length - 3); // CASMO5-586 (reconstructed), SERPENT-2 and SERPENT-168 left out // no two structures identical at present
+assert.strictEqual(nodes.length, GROUPS.length - 1); // CASMO5-586 (reconstructed) left out, no two structures identical at present
 links.forEach((l) => assert(l.child.n < l.parent.n, l.child.name));
 // layout: no two boxes closer than one column in a row, each child one row above its closest parent, within 11 columns
 nodes.forEach((a) =>

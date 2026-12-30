@@ -4,6 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Energy Group Structures (EGT)</title>
+    <meta
+      name="description"
+      content="Compare 80 neutron energy group structures (CASMO, WIMS, SHEM, SCALE, ECCO, VITAMIN-J, FISPACT and more) in one plot, next to sample reactor spectra or your own data."
+    />
     <script src="theme.js"></script>
     <link rel="stylesheet" href="page.css" />
   </head>
@@ -368,7 +372,10 @@ edge
 0.625
 1e5
 2e7</pre>
-          <p>One edge per row, ascending or descending.</p>
+          <p>
+            One edge per row, ascending or descending. Edges must be between 1e-5 eV and 1e9 eV; only the lowest edge
+            may also be 0.
+          </p>
           <button id="exgroup" type="button">Example group (CSV)</button>
         </div>
         <div>
@@ -381,6 +388,7 @@ lower edge,value
 2e7,</pre>
           <p>
             Lower (not upper) edge and value of each bin, ascending. The last row is only the top edge, without a value.
+            Edges must be between 1e-5 eV and 1e9 eV; a lowest edge of 0 is read as 1e-5 eV.
           </p>
           <button id="exspec" type="button">Example spectrum (CSV)</button>
         </div>
@@ -697,6 +705,7 @@ lower edge,value
         $('specbar').style.top = `${size.t + size.h * (1 - yaxis3.domain[1]) - px(alone ? 54 : 48) - barRoom}px`;
       }
 
+      let drawn = Promise.resolve(); // resolves when every drawing so far has finished
       function draw() {
         const sel = ORDER.filter((o) => boxes[o.gi].checked);
         const spec = SPEC.filter((o) => o.box.checked);
@@ -727,7 +736,11 @@ lower edge,value
         $('specbar').classList.toggle('over', ns > 0); // else in the page flow, below the plot
         barRoom = barExtra();
         if (!(k + ns)) {
-          Plotly.purge(plot);
+          // wait for the drawings: Plotly throws if the plot is purged before they have finished
+          const last = drawn;
+          last.then(() => {
+            if (plot.hidden && last === drawn) Plotly.purge(plot);
+          });
           return;
         }
 
@@ -901,7 +914,7 @@ lower edge,value
         });
         const xax = {
           type: 'log',
-          range: XRANGE,
+          range: [...XRANGE], // a copy: Plotly writes the zoomed range into it
           uirevision: 'x',
           exponentformat: 'power',
           showgrid: true,
@@ -1011,9 +1024,10 @@ lower edge,value
               automargin: true,
             },
           });
-        Plotly.react(plot, data, layout, {
+        const drawing = Plotly.react(plot, data, layout, {
           responsive: true,
           scrollZoom: true,
+          doubleClick: 'reset',
           displaylogo: false,
           displayModeBar: true,
           modeBarButtonsToRemove: [
@@ -1025,9 +1039,15 @@ lower edge,value
             ...(TOUCH.matches ? ['zoom2d', 'pan2d'] : []), // the "Move graph" button does this
           ],
         });
+        drawn = Promise.all([drawn, drawing]);
         // after every drawing, also on a new window width: Plotly may shift the panels to fit the legends
         plot.removeAllListeners('plotly_afterplot');
         plot.on('plotly_afterplot', placeScale);
+        // Plotly 3.1.0 stores no initial range for a panel added later, so a reset would autorange it (private fields)
+        for (const a of ['xaxis', 'xaxis2', 'xaxis3']) {
+          const ax = plot._fullLayout[a];
+          if (ax) [ax._rangeInitial0, ax._rangeInitial1, ax._autorangeInitial] = [...XRANGE, false];
+        }
         placeScale();
       }
 
