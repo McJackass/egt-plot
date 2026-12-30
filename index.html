@@ -44,9 +44,9 @@
       switch on "Move graph", then drag; + and &minus; in the plot toolbar zoom, the house resets to the full range.
     </p>
     <p class="hint mouse">
-      Mouse wheel zooms the energy axis, drag moves along the energy axis (the zoom button in the plot toolbar makes
-      drag draw a zoom box), double click resets to the full range, hover on an edge shows its value and group, hover on
-      a spectrum shows the bin and its flux. The vertical axes never zoom.
+      Ctrl (Cmd on a Mac) + mouse wheel zooms the energy axis, drag moves along the energy axis (the zoom button in the
+      plot toolbar makes drag draw a zoom box), double-click resets to the full range, hover on an edge shows its value
+      and group, hover on a spectrum shows the bin and its flux. The vertical axes never zoom.
     </p>
     <div id="empty" hidden>Nothing selected. Tick one or more structures or spectra above.</div>
     <div>
@@ -688,6 +688,7 @@ lower edge,value
           o.col = isDark() && PAL[i % 7] === '#000000' ? '#FFFFFF' : PAL[i % 7];
           o.dash = DASH[i % 6];
           o.sym = SYM[i % 6];
+          o.specDash = DASH[Math.floor(i / 7) % 6]; // spectra: solid, dashes would hide resonances; dashed only when a colour repeats
         });
       }
       // extra height of the menu and button above the spectra panel when they need two lines (narrow screens)
@@ -704,6 +705,15 @@ lower edge,value
         const alone = yaxis3.domain[1] === 1; // then it goes above the energy labels
         $('specbar').style.top = `${size.t + size.h * (1 - yaxis3.domain[1]) - px(alone ? 54 : 48) - barRoom}px`;
       }
+
+      // a plain wheel scrolls the page: Plotly must not see it. It zooms only with Ctrl (also a pinch) or Cmd
+      $('plot').addEventListener(
+        'wheel',
+        (e) => {
+          if (!e.ctrlKey && !e.metaKey) e.stopPropagation();
+        },
+        { capture: true, passive: true },
+      );
 
       let drawn = Promise.resolve(); // resolves when every drawing so far has finished
       function draw() {
@@ -851,7 +861,7 @@ lower edge,value
             yaxis: 'y3',
             legend: 'legend2',
             legendgroup: o.id,
-            line: { color: o.col, dash: o.dash, width: g.phi.length > 2000 ? 1 : 1.4 },
+            line: { color: o.col, dash: o.specDash, width: g.phi.length > 2000 ? 1 : 1.4 },
             customdata: mt,
             hovertemplate: '%{customdata}<extra></extra>',
           });

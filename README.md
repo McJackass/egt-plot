@@ -42,3 +42,4 @@ and usable, and I checked the content against the sources.
 ## Licence
 Code: MIT (`LICENSE.txt`). Text and figures: CC BY 4.0. The logo and the name NukeTools: all rights
 reserved. Third-party material is excluded, see `NOTICE.txt`.
+Exception: the text of the Theory page (`theory.html`) is not under CC BY 4.0.

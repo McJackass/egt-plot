@@ -5,6 +5,7 @@ Code (HTML, CSS, JavaScript and Python written for this tool): MIT License, see
   LICENSE.txt.
 Text and figures: Creative Commons Attribution 4.0 International (CC BY 4.0),
   https://creativecommons.org/licenses/by/4.0/
+  Except the text of the Theory page, see below.
 NukeTools name and logo (img/logo.webp): (c) Alexandru Stafie, all rights
   reserved.
 
@@ -14,3 +15,11 @@ Not covered, these stay under the terms of their owners:
   sources page (sources.html)
 - the parts of the family tree that follow Figure 3 of M. Di Filippo et al.,
   ICONE26-81445 (2018), https://doi.org/10.1115/ICONE26-81445
+- the text of the Theory page (theory.html) is not under CC BY 4.0. Much of it
+  follows the wording of the cited books closely, so no licence to reuse it is
+  given here; the rights in the quoted wording stay with their owners
+
+Textbook knowledge: part of the text (theory.html, and "How many groups are
+enough?" in index.html) is based on textbooks. The books are cited where they
+are used. CC BY 4.0 covers only the author's own wording, not wording taken from
+these books.
