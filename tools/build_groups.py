@@ -510,6 +510,12 @@ REFS = {
         "IAEA Nuclear Data Section, WIMS-D Library Update (WLUP), web page of the WIMS-D libraries",
         "https://www-nds.iaea.org/wimsd/",
     ),
+    "derrien": (
+        "H. Derrien, L. C. Leal, N. M. Larson, A. Courcelle, Neutron Resonance Parameters of 238U and the Calculated "
+        "Cross Sections from the Reich-Moore Analysis of Experimental Data in the Neutron Energy Range from 0 keV to "
+        "20 keV, ORNL/TM-2005/241 (2005)",
+        "https://doi.org/10.2172/885973",
+    ),
 }
 
 FAMILIES = {
@@ -687,9 +693,13 @@ def build():
         "wims",
         sw["XMAS LWPC 172-group structure"],
         "serpwiki",
-        [],
-        "Variant of XMAS-172; LWPC is not explained on the page",
-        note="XMAS-172: " + differences(sw["XMAS LWPC 172-group structure"], omc["XMAS-172"]) + ".",
+        ["njoy"],
+        "Variant of XMAS-172; LWPC is not explained in the Serpent wiki or in NJOY",
+        note="XMAS-172: "
+        + differences(sw["XMAS LWPC 172-group structure"], omc["XMAS-172"])
+        + ". NJOY IGN=22: "
+        + differences(sw["XMAS LWPC 172-group structure"], nj[22])
+        + ".",
     )
     add("RAHAB-89", "wims", nj[28], "njoy", ["njoyman"], "AECL structure; purpose not described in the sources read")
     add(
@@ -700,8 +710,30 @@ def build():
         ["hfaiedh"],
         "LWR lattices with resonances below about 23 eV resolved explicitly",
     )
-    add("SHEM-295", "wims", nj[25], "njoy", [], "Variant of SHEM (EPM, École Polytechnique de Montréal)")
-    add("SHEM-315", "wims", nj[27], "njoy", [], "Variant of SHEM (EPM, École Polytechnique de Montréal)")
+    # edges [eV] changed in NJOY2016.79: {IGN: (old, new)}
+    four = ([4097.345, 5004.508, 6112.52, 7465.848], [3936.685, 4856.602, 5991.484, 7391.562])
+    shem79 = {
+        25: four,
+        26: four,
+        27: (
+            [4097.35, 4528.272, 5004.514, 5530.844, 6112.528, 6755.388, 7465.858, 8251.049],
+            [3936.685, 4372.518, 4856.602, 5394.28, 5991.484, 6654.805, 7391.562, 8209.886],
+        ),
+    }
+
+    def note79(ign):
+        old, new = shem79[ign]
+        assert all(e in nj[ign] for e in old), f"IGN={ign}: not the edges of NJOY2016.78"
+        lst = lambda v: ", ".join(f"{e:.7g}" for e in v[:-1]) + f" and {v[-1]:.7g}"
+        return (
+            f"NJOY2016.79 (April 2026) changed {len(old)} edges: {lst(new)} eV instead of {lst(old)} eV. "
+            "The release notes give no reason. The values of NJOY2016.78 are kept here"
+        )
+
+    same4 = ": SHEM-281, OpenMC 0.16.0 and the table in Hébert and Santamarina (2008) have the same four edges within rounding."
+    epm = "Variant of SHEM (EPM, École Polytechnique de Montréal)"
+    add("SHEM-295", "wims", nj[25], "njoy", [], epm, note=note79(25) + same4)
+    add("SHEM-315", "wims", nj[27], "njoy", [], epm, note=note79(27) + ".")
     add(
         "SHEM-361",
         "wims",
@@ -715,7 +747,7 @@ def build():
         note="Two versions are in use. OpenMC has 140000, 164999, 195008 and 230014 eV (as in SHEM-281) where NJOY has "
         "140097.6, 165065, 195066.2 and 230059.8 eV (as in SHEM-295 and 315). OpenMC also ends at 0 eV instead of 1.1E-4 eV "
         "and has 0.800371 eV instead of 0.8200371 eV, probably a typing error: all NJOY edges are multiples of 0.0001 "
-        "in lethargy, 0.800371 eV is not.",
+        "in lethargy, 0.800371 eV is not. " + note79(26) + same4,
     )
 
     # --- SCALE
@@ -1020,9 +1052,13 @@ def build():
         "shield",
         sw["VIT-J LWPC 175-group structure"],
         "serpwiki",
-        [],
-        "Variant of VIT-J-175; LWPC is not explained on the page",
-        note="VIT-J-175: " + differences(sw["VIT-J LWPC 175-group structure"], omc["VITAMIN-J-175"]) + ".",
+        ["njoy"],
+        "Variant of VIT-J-175; LWPC is not explained in the Serpent wiki or in NJOY",
+        note="VIT-J-175: "
+        + differences(sw["VIT-J LWPC 175-group structure"], omc["VITAMIN-J-175"])
+        + ". NJOY IGN=23: "
+        + differences(sw["VIT-J LWPC 175-group structure"], nj[23])
+        + ".",
     )
     add(
         "TRIPOLI-315",
@@ -1208,6 +1244,8 @@ def build():
             )
         )
     assert used == set(sw), set(sw) ^ used
+    for g in out:
+        g["refs"] = [*dict.fromkeys(g["refs"])]  # two pages of one source count once
     assert len({s["name"] for s in out}) == len(out), "duplicate name"
     names = [s["name"] for s in out]
     PRESETS.update(

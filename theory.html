@@ -126,10 +126,13 @@
           <strong>Resonance range (about 1 eV to 10 keV).</strong> If a resonance is narrower than the group, the flux
           dip inside it must be corrected with a self-shielding model. SHEM-361 uses fine groups between 22.5 eV and
           11.14 keV to need less of this correction <a href="sources.html#ref-hebert">[Hébert 2008]</a>
-          <a href="sources.html#ref-openmc">[OpenMC]</a>. The resonances do not end at 10 keV. For U-238, capture
-          resonances are resolved up to about 10 keV; the unresolved resonances occur at higher energies, where the peak
-          resonance cross sections are lower <a href="sources.html#ref-waltar" title="p. 91, 92">[Waltar 2012]</a>. The
-          energy range where self-shielding begins to influence the results is between 100 keV and 1 MeV
+          <a href="sources.html#ref-openmc">[OpenMC]</a>. The resonances do not end at 10 keV. For U-238, older
+          evaluations resolve them up to 10 keV; an evaluation of 2005 extended this to 20 keV
+          <a href="sources.html#ref-derrien" title="p. 61">[Derrien 2005]</a>, and ENDF/B-VIII.1, JEFF-4.0 and JENDL-5.0
+          use the same limit (read from their U-238 data files). The unresolved resonances occur at higher energies,
+          where the peak resonance cross sections are lower
+          <a href="sources.html#ref-waltar" title="p. 91, 92">[Waltar 2012]</a>. The energy range where self-shielding
+          begins to influence the results is between 100 keV and 1 MeV
           <a href="sources.html#ref-waltar" title="p. 81">[Waltar 2012]</a>.
         </li>
         <li>
